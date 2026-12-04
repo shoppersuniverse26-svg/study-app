@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>লগইন - আমার পড়ার সাথী</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f1;--card:#fff;--ink:#16302b;--mute:#62786f;--line:#d9e2dc;--acc:#1f7a6b;--warn:#c4512f}
+@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#18302a;--ink:#eaf2ee;--mute:#9fb5ab;--line:#2a463e;--acc:#4cc2a9;--warn:#ef8a6a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:16px;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:380px}
+h1{margin:0 0 4px;font-size:22px}.mute{color:var(--mute);font-size:14px}
+input,button{font:inherit;color:inherit;width:100%}
+input{padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:5px 0}
+button{border:0;border-radius:8px;padding:11px;background:var(--acc);color:#fff;font-weight:500;cursor:pointer;margin-top:8px}
+button.link{background:none;color:var(--acc);padding:6px;margin-top:10px}
+#err{color:var(--warn);min-height:22px;font-size:14px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>আমার পড়ার সাথী</h1>
+  <div class="mute" id="sub">আপনার অ্যাকাউন্টে ঢুকুন</div>
+  <div style="margin-top:14px">
+    <input id="name" placeholder="আপনার নাম" style="display:none">
+    <input id="email" type="email" placeholder="ইমেইল">
+    <input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+    <div id="err"></div>
+    <button id="go" onclick="submitForm()">লগইন করুন</button>
+    <button class="link" id="sw" onclick="swap()">নতুন অ্যাকাউন্ট খুলুন</button>
+  </div>
+</div>
+<script>
+var signup=false;
+function $(i){return document.getElementById(i)}
+function swap(){
+  signup=!signup;
+  $('name').style.display=signup?'block':'none';
+  $('go').textContent=signup?'অ্যাকাউন্ট খুলুন':'লগইন করুন';
+  $('sw').textContent=signup?'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন':'নতুন অ্যাকাউন্ট খুলুন';
+  $('sub').textContent=signup?'নতুন অ্যাকাউন্ট খুলুন':'আপনার অ্যাকাউন্টে ঢুকুন';
+  $('err').textContent='';
+}
+function submitForm(){
+  $('err').textContent='';
+  fetch(signup?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:$('name').value,email:$('email').value,password:$('pw').value})})
+  .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+  .then(function(x){if(x.ok)location.href='/';else $('err').textContent=x.j.error||'কিছু একটা ভুল হয়েছে'})
+  .catch(function(){$('err').textContent='সার্ভারে সংযোগ হয়নি'});
+}
+document.addEventListener('keydown',function(e){if(e.key==='Enter')submitForm()});
+</script>
+</body>
+</html>
