@@ -84,6 +84,7 @@ app.put('/api/data', auth, (req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/health', (req, res) => res.send('ok'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = process.env.PORT || 3000;
