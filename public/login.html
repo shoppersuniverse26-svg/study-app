@@ -3,53 +3,83 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>লগইন - আমার পড়ার সাথী</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0a1633">
+<title>StudyTrack - লগইন</title>
+<link rel="icon" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f5f1;--card:#fff;--ink:#16302b;--mute:#62786f;--line:#d9e2dc;--acc:#1f7a6b;--warn:#c4512f}
-@media(prefers-color-scheme:dark){:root{--bg:#10201c;--card:#18302a;--ink:#eaf2ee;--mute:#9fb5ab;--line:#2a463e;--acc:#4cc2a9;--warn:#ef8a6a}}
+:root{--navy:#0a1633;--navy2:#12307a;--card:#0f2150;--line:#27428a;--ink:#eef3ff;--mute:#9db0d6;--cy:#22b8f0;--gold:#f5b82e;--acc:#1d5fe0;--warn:#ff9a62}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:16px;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:380px}
-h1{margin:0 0 4px;font-size:22px}.mute{color:var(--mute);font-size:14px}
-input,button{font:inherit;color:inherit;width:100%}
-input{padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:5px 0}
-button{border:0;border-radius:8px;padding:11px;background:var(--acc);color:#fff;font-weight:500;cursor:pointer;margin-top:8px}
-button.link{background:none;color:var(--acc);padding:6px;margin-top:10px}
-#err{color:var(--warn);min-height:22px;font-size:14px;margin-top:6px}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:16px;
+  background:radial-gradient(900px 520px at 50% -8%,#1c4fc4 0%,rgba(28,79,196,0) 62%),radial-gradient(600px 400px at 90% 110%,rgba(34,184,240,.22),rgba(34,184,240,0) 70%),var(--navy);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px}
+.logo{width:min(300px,68vw);height:auto;filter:drop-shadow(0 0 36px rgba(34,184,240,.4));margin-bottom:2px}
+.lead{margin:0 0 18px;color:var(--mute);text-align:center;max-width:320px;line-height:1.5}
+.box{width:100%;max-width:400px;background:linear-gradient(180deg,rgba(18,48,122,.55),rgba(15,33,80,.85));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:rgba(7,16,42,.6);border-radius:12px;padding:4px;margin-bottom:16px}
+.seg button{background:none;border:0;color:var(--mute);padding:10px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff;box-shadow:0 2px 12px rgba(29,95,224,.5)}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(7,16,42,.7);color:var(--ink);font:inherit}
+input::placeholder{color:#6479a8}
+input:focus{outline:2px solid var(--cy);outline-offset:1px;border-color:transparent}
+.pw{position:relative}.pw input{padding-right:70px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--cy);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+#err{min-height:24px;color:var(--warn);font-size:14px;margin:10px 0 2px}
+.go{width:100%;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;font-size:17px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#1d5fe0,#22b8f0);box-shadow:0 8px 24px rgba(34,184,240,.3)}
+.go:disabled{opacity:.6;cursor:wait}
+.go:focus-visible,.seg button:focus-visible,.pw button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.foot{margin-top:18px;font-size:13px;color:var(--mute);text-align:center}
 </style>
 </head>
 <body>
+<img class="logo" src="logo.png" alt="StudyTrack - Plan, Study, Excel">
+<p class="lead">আপনার পড়ার হিসাব, পরীক্ষা আর রুটিন এক জায়গায়</p>
+
 <div class="box">
-  <h1>আমার পড়ার সাথী</h1>
-  <div class="mute" id="sub">আপনার অ্যাকাউন্টে ঢুকুন</div>
-  <div style="margin-top:14px">
-    <input id="name" placeholder="আপনার নাম" style="display:none">
-    <input id="email" type="email" placeholder="ইমেইল">
-    <input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
-    <div id="err"></div>
-    <button id="go" onclick="submitForm()">লগইন করুন</button>
-    <button class="link" id="sw" onclick="swap()">নতুন অ্যাকাউন্ট খুলুন</button>
+  <div class="seg" role="tablist">
+    <button id="tabIn" class="on" onclick="setMode(false)">লগইন</button>
+    <button id="tabUp" onclick="setMode(true)">নতুন অ্যাকাউন্ট</button>
   </div>
+  <div id="nameBox" style="display:none">
+    <label for="name">আপনার নাম</label>
+    <input id="name" autocomplete="name" placeholder="যেমন: রিয়াদ">
+  </div>
+  <label for="email">ইমেইল</label>
+  <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
+  <label for="pw">পাসওয়ার্ড</label>
+  <div class="pw">
+    <input id="pw" type="password" autocomplete="current-password" placeholder="কমপক্ষে ৬ অক্ষর">
+    <button type="button" id="eye" onclick="toggleEye()">দেখুন</button>
+  </div>
+  <div id="err" role="alert"></div>
+  <button class="go" id="go" onclick="submitForm()">লগইন করুন</button>
 </div>
+<div class="foot">StudyTrack: পরিকল্পনা করুন, পড়ুন, সেরা হোন</div>
+
 <script>
 var signup=false;
 function $(i){return document.getElementById(i)}
-function swap(){
-  signup=!signup;
-  $('name').style.display=signup?'block':'none';
-  $('go').textContent=signup?'অ্যাকাউন্ট খুলুন':'লগইন করুন';
-  $('sw').textContent=signup?'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন':'নতুন অ্যাকাউন্ট খুলুন';
-  $('sub').textContent=signup?'নতুন অ্যাকাউন্ট খুলুন':'আপনার অ্যাকাউন্টে ঢুকুন';
+function setMode(s){
+  signup=s;
+  $('tabIn').classList.toggle('on',!s);$('tabUp').classList.toggle('on',s);
+  $('nameBox').style.display=s?'block':'none';
+  $('go').textContent=s?'অ্যাকাউন্ট খুলুন':'লগইন করুন';
+  $('pw').autocomplete=s?'new-password':'current-password';
   $('err').textContent='';
 }
+function toggleEye(){
+  var p=$('pw'),show=p.type==='password';
+  p.type=show?'text':'password';$('eye').textContent=show?'লুকান':'দেখুন';
+}
 function submitForm(){
-  $('err').textContent='';
+  $('err').textContent='';$('go').disabled=true;
   fetch(signup?'/api/signup':'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({name:$('name').value,email:$('email').value,password:$('pw').value})})
   .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
-  .then(function(x){if(x.ok)location.href='/';else $('err').textContent=x.j.error||'কিছু একটা ভুল হয়েছে'})
-  .catch(function(){$('err').textContent='সার্ভারে সংযোগ হয়নি'});
+  .then(function(x){if(x.ok)location.href='/';else{$('err').textContent=x.j.error||'কিছু একটা ভুল হয়েছে';$('go').disabled=false}})
+  .catch(function(){$('err').textContent='সার্ভারে সংযোগ হয়নি। একটু পরে আবার চেষ্টা করুন';$('go').disabled=false});
 }
 document.addEventListener('keydown',function(e){if(e.key==='Enter')submitForm()});
 </script>
