@@ -6,21 +6,25 @@
 <title>StudyTrack</title>
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a1633">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef3fb;--card:#fff;--ink:#0d1b3d;--mute:#5d6b8a;--line:#dbe3f1;--acc:#1d5fe0;--acc2:#e7f0ff;--cy:#22b8f0;--gold:#f5b82e;--navy:#0a1633;--warn:#d9480f}
-@media(prefers-color-scheme:dark){:root{--bg:#07102a;--card:#0f1d42;--ink:#eaf0ff;--mute:#9db0d6;--line:#1f3266;--acc:#4d8dff;--acc2:#15295c;--warn:#ff9a62}}
+:root{--bg:#eef3fb;--card:#fff;--ink:#0d1b3d;--mute:#5d6b8a;--line:#dbe3f1;--acc:#1d5fe0;--acc2:#e7f0ff;--cy:#22b8f0;--gold:#f5b82e;--navy:#0a1633;--warn:#d9480f;--ok:#12805c}
+@media(prefers-color-scheme:dark){:root{--bg:#07102a;--card:#0f1d42;--ink:#eaf0ff;--mute:#9db0d6;--line:#1f3266;--acc:#4d8dff;--acc2:#15295c;--warn:#ff9a62;--ok:#4fd6a4}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:16px;padding-bottom:84px}
-.top{background:linear-gradient(135deg,#0a1633,#12307a);color:#fff;border-bottom:3px solid var(--gold)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:16px;padding-bottom:88px}
+.top{background:linear-gradient(135deg,#0a1633,#12307a);color:#fff;border-bottom:3px solid var(--gold);padding-top:env(safe-area-inset-top,0px)}
 .top-in{max-width:640px;margin:auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand img{height:40px;width:auto;flex:none}
 .wm{font-size:21px;font-weight:700;line-height:1.1}.wm b{color:var(--cy)}
 .top .mute{color:#aebfe6;font-size:13px}
 .who{text-align:right;font-size:13px;color:#cfdbf7;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.who button{background:rgba(255,255,255,.12);color:#fff;padding:5px 12px;font-size:13px;border-radius:99px}
+.who button{background:rgba(255,255,255,.12);color:#fff;padding:5px 12px;font-size:13px;border-radius:99px;box-shadow:none}
 main{max-width:640px;margin:auto;padding:8px 16px}
 section{display:none}section.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(13,27,61,.05)}
@@ -32,6 +36,8 @@ input:focus,select:focus{outline:2px solid var(--cy);outline-offset:1px}
 button{border:0;border-radius:10px;padding:11px 16px;background:linear-gradient(135deg,#1d5fe0,#2b86e8);color:#fff;font-weight:600;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button.ghost{background:transparent;color:var(--warn);padding:6px 10px}
+button.small{padding:7px 14px;font-size:14px}
+button.ok{background:linear-gradient(135deg,#12805c,#1fa87a)}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}
 .mute{color:var(--mute);font-size:14px}
@@ -39,16 +45,57 @@ button.ghost{background:transparent;color:var(--warn);padding:6px 10px}
 .pill.warn{background:transparent;color:var(--warn);border:1px solid var(--warn)}
 .done{text-decoration:line-through;color:var(--mute)}
 .empty{color:var(--mute);text-align:center;padding:18px 0}
+
+/* টাইমার */
 .timer{background:radial-gradient(420px 220px at 50% 0,#1c4fc4,rgba(28,79,196,0) 70%),#0a1633;border-color:#1f3266;color:#fff}
 .timer select{background:rgba(255,255,255,.08);border-color:#27428a;color:#fff}
 .timer select option{color:#0d1b3d}
 .timer .mute{color:#aebfe6}
-.big{font-size:58px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0;color:#fff;text-shadow:0 0 28px rgba(34,184,240,.65)}
-.timer button{background:linear-gradient(135deg,#f5b82e,#ffd45e);color:#2a1d00;font-size:17px;padding:13px}
+.big{font-size:58px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 0;color:#fff;text-shadow:0 0 28px rgba(34,184,240,.65)}
+.big.brk{color:#7ff0b5;text-shadow:0 0 28px rgba(127,240,181,.55)}
+.phase{text-align:center;min-height:24px;color:#cfe6ff;font-weight:500}
+.timer .go{background:linear-gradient(135deg,#f5b82e,#ffd45e);color:#2a1d00;font-size:17px;padding:13px;width:100%;margin-top:8px}
+.timer .mode{display:grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.08);border-radius:10px;padding:3px;margin-bottom:10px}
+.timer .mode button{background:none;color:#aebfe6;padding:8px;font-size:14px}
+.timer .mode button.on{background:rgba(255,255,255,.16);color:#fff}
+.timer .mode button:disabled{opacity:.55;cursor:default}
+
+/* সারাংশ */
+.goal{display:flex;gap:16px;align-items:center}
+.goal svg{flex:none}
+.goal .txt{flex:1;min-width:0}
+.goal .nowt{font-size:20px;font-weight:700}
+.streak{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.streak svg{flex:none}
+.streak b{font-size:19px}
+.alert{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0}
+.alert+.alert{border-top:1px solid var(--line)}
+.plot{position:relative;height:140px;display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.val{font-size:12px;color:var(--mute);margin-bottom:3px;white-space:nowrap}
+.bar{width:100%;max-width:36px;border-radius:7px 7px 3px 3px;background:var(--acc);min-height:3px}
+.col.today .bar{background:var(--cy)}
+.col.today .val{color:var(--ink);font-weight:600}
+.gl{position:absolute;left:0;right:0;border-top:2px dashed var(--gold);pointer-events:none}
+.gl span{position:absolute;right:0;top:-19px;font-size:11px;color:var(--mute);background:var(--card);padding:0 3px}
+.days{display:flex;gap:8px;margin-top:6px}
+.days span{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.days span.today{color:var(--ink);font-weight:700}
+.sb{margin:12px 0}
+.sbh{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.sbt{height:8px;background:var(--acc2);border-radius:99px;overflow:hidden;margin-top:5px}
+.sbf{height:100%;background:linear-gradient(90deg,var(--acc),var(--cy));border-radius:99px}
+.install{display:none;background:linear-gradient(135deg,#0a1633,#12307a);color:#fff;border-color:#1f3266}
+.install .mute{color:#aebfe6}
+.install .row button.x{background:none;color:#aebfe6;padding:6px 8px;box-shadow:none}
+.offline{display:none;background:#fff3cd;color:#5c4400;padding:10px 16px;text-align:center;font-size:14px}
+
+/* নিচের মেনু */
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1;background:none;color:var(--mute);border-radius:0;padding:9px 4px 8px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500}
+nav button{flex:1;position:relative;background:none;color:var(--mute);border-radius:0;padding:9px 2px 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500}
 nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
+.badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--gold);color:#2a1d00;border-radius:99px;font-size:11px;min-width:17px;height:17px;line-height:17px;padding:0 4px;font-weight:700;display:none}
 </style>
 </head>
 <body>
@@ -56,9 +103,48 @@ nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--go
   <div class="brand"><img src="emblem.png" alt=""><div><div class="wm">Study<b>Track</b></div><div class="mute" id="today"></div></div></div>
   <div class="who"><span id="who"></span><button onclick="logout()">লগআউট</button></div>
 </div></header>
+<div class="offline" id="offline">ইন্টারনেট সংযোগ নেই। সংযোগ এলে <a href="/" style="color:inherit;font-weight:700">আবার চেষ্টা করুন</a>।</div>
 <main>
 
-<section id="s-sub" class="on">
+<!-- সারাংশ -->
+<section id="s-home" class="on">
+  <div class="card install" id="install"></div>
+  <div id="onboard"></div>
+  <div class="card" id="goalCard"></div>
+  <div class="card" id="remind" style="display:none"></div>
+  <div class="card">
+    <h2>এই সপ্তাহের পড়া</h2>
+    <div class="mute" id="weekSum"></div>
+    <div class="plot" id="plot" role="img" aria-label="গত ৭ দিনের পড়ার সময়ের চার্ট"></div>
+    <div class="days" id="days"></div>
+    <div class="mute" style="margin-top:8px">সংখ্যাগুলো ঘণ্টায়। সোনালি ডটেড রেখা আপনার দৈনিক লক্ষ্য।</div>
+  </div>
+  <div class="card"><h2>বিষয় অনুযায়ী (গত ৭ দিন)</h2><div id="subWeek"></div></div>
+</section>
+
+<!-- টাইমার -->
+<section id="s-time">
+  <div class="card timer">
+    <div class="mode">
+      <button id="mFree" onclick="setMode('free')">সাধারণ</button>
+      <button id="mPomo" onclick="setMode('pomo')">পোমোডোরো</button>
+    </div>
+    <select id="timerSub" aria-label="বিষয়"></select>
+    <select id="preset" aria-label="পোমোডোরো সময়" style="display:none" onchange="setPreset()">
+      <option value="25-5">২৫ মিনিট পড়া, ৫ মিনিট বিরতি</option>
+      <option value="50-10">৫০ মিনিট পড়া, ১০ মিনিট বিরতি</option>
+      <option value="15-3">১৫ মিনিট পড়া, ৩ মিনিট বিরতি</option>
+    </select>
+    <div class="big" id="clock">00:00:00</div>
+    <div class="phase" id="phase"></div>
+    <button class="go" id="startBtn" onclick="toggleTimer()">পড়া শুরু করুন</button>
+    <div class="mute" id="timerNote" style="text-align:center;margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>আজকের পড়া</h2><div class="mute" id="todayTotal"></div><div id="todayList"></div></div>
+</section>
+
+<!-- বিষয় -->
+<section id="s-sub">
   <div class="card">
     <h2>নতুন বিষয় যোগ করুন</h2>
     <div class="row"><input id="subName" placeholder="যেমন: গণিত"><button class="fit" onclick="addSubject()">যোগ করুন</button></div>
@@ -66,16 +152,22 @@ nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--go
   <div class="card"><h2>আমার বিষয়সমূহ</h2><div id="subList"></div></div>
 </section>
 
-<section id="s-time">
-  <div class="card timer">
-    <select id="timerSub"></select>
-    <div class="big" id="clock">00:00:00</div>
-    <div class="row"><button id="startBtn" onclick="toggleTimer()">পড়া শুরু করুন</button></div>
-    <div class="mute" id="timerNote" style="text-align:center;margin-top:8px"></div>
+<!-- রিভিশন -->
+<section id="s-rev">
+  <div class="card">
+    <h2>পড়া শেষ করা টপিক যোগ করুন</h2>
+    <div class="mute">১, ৩, ৭, ১৪ ও ৩০ দিন পরে রিভিশনের কথা মনে করিয়ে দেওয়া হবে।</div>
+    <select id="rvSub" aria-label="বিষয়"></select>
+    <input id="rvTopic" placeholder="টপিক বা অধ্যায় (যেমন: ত্রিকোণমিতি)">
+    <label class="mute" for="rvDate">কবে পড়েছেন</label>
+    <input id="rvDate" type="date">
+    <button onclick="addRevision()" style="width:100%;margin-top:6px">যোগ করুন</button>
   </div>
-  <div class="card"><h2>আজকের পড়া</h2><div class="mute" id="todayTotal"></div><div id="todayList"></div></div>
+  <div class="card"><h2>আজ রিভিশন করুন</h2><div id="rvDue"></div></div>
+  <div class="card"><h2>আসছে</h2><div id="rvNext"></div></div>
 </section>
 
+<!-- পরীক্ষা -->
 <section id="s-exam">
   <div class="card">
     <h2>পরীক্ষা যোগ করুন</h2>
@@ -87,6 +179,7 @@ nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--go
   <div class="card"><h2>আসন্ন পরীক্ষা</h2><div id="examList"></div></div>
 </section>
 
+<!-- রুটিন -->
 <section id="s-routine">
   <div class="card">
     <h2>রুটিনে কাজ যোগ করুন</h2>
@@ -99,34 +192,48 @@ nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px 0 var(--go
 
 </main>
 <nav>
-  <button class="on" data-t="s-sub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/></svg><span>বিষয়</span></button>
+  <button class="on" data-t="s-home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>সারাংশ</span></button>
   <button data-t="s-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>টাইমার</span></button>
+  <button data-t="s-sub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/></svg><span>বিষয়</span></button>
+  <button data-t="s-rev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg><span>রিভিশন</span><i class="badge" id="revBadge"></i></button>
   <button data-t="s-exam"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>পরীক্ষা</span></button>
   <button data-t="s-routine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg><span>রুটিন</span></button>
 </nav>
 
 <script>
-// ---------- ডেটা সংরক্ষণ (ব্রাউজারেই থাকে) ----------
-var D={subjects:[],sessions:[],exams:[],routine:[],routineDone:{},timer:null};
+// ---------- ডেটা (সার্ভারে প্রত্যেক ব্যবহারকারীর আলাদা করে জমা হয়) ----------
+var D={subjects:[],sessions:[],exams:[],routine:[],routineDone:{},revisions:[],goal:240,tmode:'free',tpreset:'25-5',timer:null};
 var saveTimer=null;
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){
   fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)})
   .then(function(r){if(r.status===401)location.href='/login.html'}).catch(function(){})},400)}
 function logout(){fetch('/api/logout',{method:'POST'}).then(function(){location.href='/login.html'})}
+
+// ---------- সাধারণ কাজের ফাংশন ----------
 function $(id){return document.getElementById(id)}
 function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
 function uid(){return Date.now()+''+Math.floor(Math.random()*1000)}
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function addDays(k,n){var d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return dayKey(d)}
+function daysBetween(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000)}
 function bn(n){return String(n).replace(/\d/g,function(c){return '০১২৩৪৫৬৭৮৯'[c]})}
-function fmt(sec){var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?bn(h)+' ঘণ্টা '+bn(m)+' মিনিট':bn(m)+' মিনিট'}
-function subName(id){var s=D.subjects.filter(function(x){return x.id===id})[0];return s?s.name:'(মুছে ফেলা বিষয়)'}
+function fmt(sec){var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h?bn(h)+' ঘণ্টা'+(m?' '+bn(m)+' মিনিট':''):bn(m)+' মিনিট'}
+function hrs(sec){if(sec<360)return '০';return bn((sec/3600).toFixed(1).replace(/\.0$/,''))}
+function subName(id){if(!id)return 'সাধারণ';var s=D.subjects.filter(function(x){return x.id===id})[0];return s?s.name:'(মুছে ফেলা বিষয়)'}
+var DN=['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'];
+function dname(k){return DN[new Date(k+'T00:00:00').getDay()]}
+function pad2(n){return String(n).padStart(2,'0')}
 
 // ---------- ট্যাব ----------
-document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){
-  document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
-  document.querySelectorAll('section').forEach(function(s){s.classList.remove('on')});$(b.dataset.t).classList.add('on')}});
+function showTab(id){
+  document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x.dataset.t===id)});
+  document.querySelectorAll('section').forEach(function(s){s.classList.toggle('on',s.id===id)});
+  if(id==='s-home')renderHome();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){showTab(b.dataset.t)}});
 
-// ---------- ১. বিষয় ----------
+// ---------- বিষয় ----------
 function addSubject(){var v=$('subName').value.trim();if(!v)return;
   D.subjects.push({id:uid(),name:v});$('subName').value='';save();render()}
 function delSubject(id){if(!confirm('এই বিষয়টি মুছবেন?'))return;D.subjects=D.subjects.filter(function(s){return s.id!==id});save();render()}
@@ -136,62 +243,191 @@ function renderSubjects(){
     return '<div class="item"><div><b>'+esc(s.name)+'</b><div class="mute">মোট পড়া: '+fmt(tot)+'</div></div><button class="ghost" onclick="delSubject(\''+s.id+'\')">মুছুন</button></div>'
   }).join(''):'<div class="empty">এখনো কোনো বিষয় নেই। উপরে একটি বিষয় যোগ করুন।</div>';
   var opts=D.subjects.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')||'<option value="">আগে বিষয় যোগ করুন</option>';
-  var cur=$('timerSub').value;$('timerSub').innerHTML=opts;if(cur)$('timerSub').value=cur;
-  var cur2=$('exSub').value;$('exSub').innerHTML=opts;if(cur2)$('exSub').value=cur2;
+  ['timerSub','exSub','rvSub'].forEach(function(id){var c=$(id).value;$(id).innerHTML=opts;if(c)$(id).value=c});
+  if(D.timer)$('timerSub').value=D.timer.sub;
 }
 
-// ---------- ২. স্টাডি টাইমার ----------
-var tick=null;
+// ---------- টাইমার (সাধারণ ও পোমোডোরো) ----------
+var tick=null,lastPhase=null,actx=null;
+function initAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function beep(n){
+  try{initAudio();for(var i=0;i<n;i++){var o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=0.18;o.connect(g);g.connect(actx.destination);var t=actx.currentTime+i*0.28;o.start(t);o.stop(t+0.16)}}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
+}
+function presetVals(){var p=(D.tpreset||'25-5').split('-');return {f:+p[0],b:+p[1]}}
+function tinfo(){
+  var t=D.timer;if(!t)return null;
+  var e=Math.max(0,Math.floor((Date.now()-t.start)/1000));
+  if(t.mode!=='pomo')return {mode:'free',e:e,focus:e};
+  var f=t.fm*60,c=f+t.bm*60,pos=e%c,inF=pos<f;
+  return {mode:'pomo',e:e,phase:inF?'focus':'break',left:inF?f-pos:c-pos,round:Math.floor(e/c)+1,focus:Math.floor(e/c)*f+Math.min(pos,f)};
+}
+function setMode(m){if(D.timer)return;D.tmode=m;save();renderTimer()}
+function setPreset(){if(D.timer)return;D.tpreset=$('preset').value;save();renderTimer()}
 function toggleTimer(){
-  if(D.timer){ // থামান
-    var sec=Math.round((Date.now()-D.timer.start)/1000);
-    if(sec>=5)D.sessions.push({id:uid(),sub:D.timer.sub,sec:sec,day:dayKey()});
-    D.timer=null;save();render();
+  if(D.timer){
+    var i=tinfo();
+    if(i.focus>=5)D.sessions.push({id:uid(),sub:D.timer.sub,sec:i.focus,day:dayKey()});
+    D.timer=null;lastPhase=null;document.title='StudyTrack';save();render();
   }else{
-    var sub=$('timerSub').value;if(!sub){alert('আগে একটি বিষয় যোগ করুন ও বেছে নিন');return}
-    D.timer={sub:sub,start:Date.now()};save();render();
+    var sub=$('timerSub').value;if(!sub){alert('আগে একটি বিষয় যোগ করুন ও বেছে নিন');showTab('s-sub');return}
+    var p=presetVals();initAudio();
+    D.timer={sub:sub,start:Date.now(),mode:D.tmode,fm:p.f,bm:p.b};
+    lastPhase='focus';save();render();
   }
 }
 function drawClock(){
-  var s=D.timer?Math.floor((Date.now()-D.timer.start)/1000):0;
-  var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
-  $('clock').textContent=[h,m,x].map(function(n){return String(n).padStart(2,'0')}).join(':');
+  var i=tinfo(),el=$('clock');
+  if(!i){
+    if(D.tmode==='pomo'){el.textContent=pad2(presetVals().f)+':00'}else el.textContent='00:00:00';
+    el.classList.remove('brk');$('phase').textContent=D.tmode==='pomo'?'পড়া শুরু করলে কাউন্টডাউন চলবে':'';return;
+  }
+  if(i.mode==='free'){
+    el.textContent=[Math.floor(i.e/3600),Math.floor(i.e%3600/60),i.e%60].map(pad2).join(':');
+    el.classList.remove('brk');$('phase').textContent='';
+    document.title=el.textContent+' StudyTrack';
+  }else{
+    el.textContent=pad2(Math.floor(i.left/60))+':'+pad2(i.left%60);
+    el.classList.toggle('brk',i.phase==='break');
+    $('phase').textContent='রাউন্ড '+bn(i.round)+(i.phase==='focus'?': মনোযোগ দিয়ে পড়ুন':': বিরতি নিন, একটু হাঁটুন');
+    document.title=el.textContent+(i.phase==='focus'?' পড়া':' বিরতি')+' StudyTrack';
+    if(lastPhase&&i.phase!==lastPhase)beep(i.phase==='break'?3:2);
+    lastPhase=i.phase;
+  }
 }
 function renderTimer(){
   clearInterval(tick);
-  $('startBtn').textContent=D.timer?'পড়া শেষ করুন':'পড়া শুরু করুন';
-  $('timerSub').disabled=!!D.timer;
-  $('timerNote').textContent=D.timer?'চলছে: '+subName(D.timer.sub):'';
-  if(D.timer){$('timerSub').value=D.timer.sub;tick=setInterval(drawClock,1000)}
+  var run=!!D.timer,pomo=(run?D.timer.mode:D.tmode)==='pomo';
+  $('mFree').classList.toggle('on',!pomo);$('mPomo').classList.toggle('on',pomo);
+  $('mFree').disabled=run;$('mPomo').disabled=run;
+  $('preset').style.display=pomo?'block':'none';$('preset').value=D.tpreset;$('preset').disabled=run;
+  $('startBtn').textContent=run?'পড়া শেষ করুন':'পড়া শুরু করুন';
+  $('timerSub').disabled=run;
+  $('timerNote').textContent=run?'চলছে: '+subName(D.timer.sub)+(pomo?' (শুধু পড়ার সময় জমা হবে, বিরতি নয়)':''):'';
+  if(run){$('timerSub').value=D.timer.sub;tick=setInterval(onTick,1000)}
   drawClock();
   var t=D.sessions.filter(function(x){return x.day===dayKey()});
   $('todayTotal').textContent=t.length?'আজ মোট: '+fmt(t.reduce(function(a,x){return a+x.sec},0)):'';
   $('todayList').innerHTML=t.length?t.slice().reverse().map(function(x){
     return '<div class="item"><span>'+esc(subName(x.sub))+'</span><span class="pill">'+fmt(x.sec)+'</span></div>'}).join(''):'<div class="empty">আজ এখনো পড়া শুরু হয়নি।</div>';
 }
+var tickN=0;
+function onTick(){drawClock();tickN++;if(tickN%15===0&&$('s-home').classList.contains('on'))renderHome()}
 
-// ---------- ৩. পরীক্ষার কাউন্টডাউন ----------
+// ---------- দৈনিক হিসাব, লক্ষ্য ও স্ট্রিক ----------
+function dayTotals(){
+  var m={};D.sessions.forEach(function(s){m[s.day]=(m[s.day]||0)+s.sec});
+  var i=tinfo();if(i){var k=dayKey();m[k]=(m[k]||0)+i.focus}
+  return m;
+}
+var MINSTREAK=600; // দিনে অন্তত ১০ মিনিট পড়লে স্ট্রিক বাড়ে
+function calcStreak(tot){
+  var d=dayKey(),cur=0;
+  if((tot[d]||0)<MINSTREAK)d=addDays(d,-1);
+  while((tot[d]||0)>=MINSTREAK){cur++;d=addDays(d,-1)}
+  var days=Object.keys(tot).filter(function(k){return tot[k]>=MINSTREAK}).sort(),best=0,run=0,prev=null;
+  days.forEach(function(k){run=(prev&&addDays(prev,1)===k)?run+1:1;if(run>best)best=run;prev=k});
+  return {cur:cur,best:Math.max(best,cur),todayDone:(tot[dayKey()]||0)>=MINSTREAK};
+}
+function setGoal(){D.goal=+$('goalSel').value;save();renderHome()}
+
+// ---------- রিভিশন (১, ৩, ৭, ১৪, ৩০ দিন পরে) ----------
+var RINT=[1,3,7,14,30],ORD=['১ম','২য়','৩য়','৪র্থ','৫ম'];
+function revNext(r){for(var i=0;i<RINT.length;i++){if(r.done.indexOf(i)<0)return {stage:i,due:addDays(r.date,RINT[i])}}return null}
+function addRevision(){
+  var t=$('rvTopic').value.trim();if(!t){alert('টপিকের নাম লিখুন');return}
+  D.revisions.push({id:uid(),sub:$('rvSub').value||'',topic:t,date:$('rvDate').value||dayKey(),done:[]});
+  $('rvTopic').value='';save();render();
+}
+function revDone(id){var r=D.revisions.filter(function(x){return x.id===id})[0];if(!r)return;var n=revNext(r);if(n)r.done.push(n.stage);save();render()}
+function delRev(id){if(!confirm('এই টপিকটি মুছবেন?'))return;D.revisions=D.revisions.filter(function(x){return x.id!==id});save();render()}
+function revLists(){
+  var today=dayKey(),due=[],next=[];
+  D.revisions.forEach(function(r){var n=revNext(r);if(!n)return;var o={r:r,stage:n.stage,due:n.due};(n.due<=today?due:next).push(o)});
+  due.sort(function(a,b){return a.due<b.due?-1:1});next.sort(function(a,b){return a.due<b.due?-1:1});
+  return {due:due,next:next};
+}
+function renderRevisions(){
+  var L=revLists(),today=dayKey();
+  $('rvDue').innerHTML=L.due.length?L.due.map(function(o){
+    var late=daysBetween(o.due,today);
+    return '<div class="item"><div><b>'+esc(o.r.topic)+'</b><div class="mute">'+esc(subName(o.r.sub))+', '+ORD[o.stage]+' রিভিশন'+(late>0?', '+bn(late)+' দিন দেরি':'')+'</div></div>'+
+    '<button class="small ok" onclick="revDone(\''+o.r.id+'\')">করেছি</button></div>'}).join(''):'<div class="empty">আজ কোনো রিভিশন বাকি নেই।</div>';
+  $('rvNext').innerHTML=L.next.length?L.next.map(function(o){
+    return '<div class="item"><div><b>'+esc(o.r.topic)+'</b><div class="mute">'+esc(subName(o.r.sub))+', '+ORD[o.stage]+' রিভিশন</div></div>'+
+    '<div><span class="pill">'+bn(daysBetween(today,o.due))+' দিন পরে</span><button class="ghost" onclick="delRev(\''+o.r.id+'\')">মুছুন</button></div></div>'}).join(''):'<div class="empty">টপিক যোগ করলে রিভিশনের সময়সূচি এখানে দেখাবে।</div>';
+  var b=$('revBadge');b.textContent=bn(L.due.length);b.style.display=L.due.length?'block':'none';
+}
+
+// ---------- সারাংশ পেজ ----------
+function renderHome(){
+  var tot=dayTotals(),today=dayKey(),ts=tot[today]||0,gs=D.goal*60,pct=Math.min(100,Math.round(ts/gs*100));
+  var st=calcStreak(tot);
+  // শুরুর নির্দেশনা
+  $('onboard').innerHTML=D.subjects.length?'':'<div class="card"><h2>শুরু করুন</h2><div class="mute" style="margin-bottom:10px">প্রথমে আপনার বিষয়গুলো যোগ করুন, তারপর টাইমার চালিয়ে পড়া শুরু করুন।</div><button onclick="showTab(\'s-sub\')">বিষয় যোগ করুন</button></div>';
+  // লক্ষ্য ও স্ট্রিক
+  var C=2*Math.PI*46,opts='';
+  for(var m=30;m<=720;m+=30)opts+='<option value="'+m+'"'+(m===D.goal?' selected':'')+'>'+fmt(m*60)+'</option>';
+  $('goalCard').innerHTML=
+   '<div class="goal"><svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="46" fill="none" stroke-width="10" style="stroke:var(--acc2)"/>'+
+   '<circle cx="56" cy="56" r="46" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-pct/100)).toFixed(1)+'" transform="rotate(-90 56 56)" style="stroke:'+(pct>=100?'var(--gold)':'var(--cy)')+'"/>'+
+   '<text x="56" y="63" text-anchor="middle" font-size="22" font-weight="700" style="fill:var(--ink)">'+bn(pct)+'%</text></svg>'+
+   '<div class="txt"><div class="mute">আজকের পড়া</div><div class="nowt">'+fmt(ts)+'</div>'+
+   '<div class="mute">'+(pct>=100?'লক্ষ্য পূরণ হয়েছে, অভিনন্দন!':'লক্ষ্য পূরণে আরও '+fmt(gs-ts))+'</div>'+
+   '<label class="mute" for="goalSel" style="display:block;margin-top:6px">দৈনিক লক্ষ্য</label><select id="goalSel" onchange="setGoal()" style="margin:2px 0 0">'+opts+'</select></div></div>'+
+   '<div class="streak"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" fill="'+(st.cur?'#f5b82e':'none')+'" stroke="#f5b82e" stroke-width="1.8" stroke-linejoin="round"/></svg>'+
+   '<div><b>'+(st.cur?bn(st.cur)+' দিনের স্ট্রিক':'স্ট্রিক শুরু হয়নি')+'</b><div class="mute">'+
+   (st.todayDone?'আজকের স্ট্রিক পাকা। ':(st.cur?'আজ অন্তত ১০ মিনিট পড়লে স্ট্রিক থাকবে। ':'আজ অন্তত ১০ মিনিট পড়ে শুরু করুন। '))+'সবচেয়ে বেশি: '+bn(st.best)+' দিন</div></div></div>';
+  // মনে রাখুন (রিভিশন ও পরীক্ষা)
+  var L=revLists(),rows='',ex=D.exams.filter(function(e){return daysLeft(e.date)>=0}).sort(function(a,b){return a.date<b.date?-1:1})[0];
+  if(L.due.length)rows+='<div class="alert"><span>আজ <b>'+bn(L.due.length)+'টি</b> রিভিশন বাকি</span><button class="small" onclick="showTab(\'s-rev\')">দেখুন</button></div>';
+  if(ex){var n=daysLeft(ex.date);rows+='<div class="alert"><span>'+esc(ex.name)+' ('+esc(subName(ex.sub))+')</span><span class="pill '+(n<=3?'warn':'')+'">'+(n===0?'আজ পরীক্ষা!':bn(n)+' দিন বাকি')+'</span></div>'}
+  $('remind').style.display=rows?'block':'none';$('remind').innerHTML=rows?'<h2>মনে রাখুন</h2>'+rows:'';
+  // সাপ্তাহিক চার্ট
+  var keys=[];for(var i=6;i>=0;i--)keys.push(addDays(today,-i));
+  var vals=keys.map(function(k){return tot[k]||0}),mx=Math.max.apply(null,vals.concat([gs,1800]));
+  var plot='<div class="gl" style="bottom:'+(gs/mx*85).toFixed(1)+'%"><span>লক্ষ্য</span></div>';
+  keys.forEach(function(k,j){plot+='<div class="col'+(k===today?' today':'')+'"><div class="val">'+hrs(vals[j])+'</div><div class="bar" style="height:'+(vals[j]/mx*85).toFixed(1)+'%"></div></div>'});
+  $('plot').innerHTML=plot;
+  $('days').innerHTML=keys.map(function(k){return '<span'+(k===today?' class="today"':'')+'>'+dname(k)+'</span>'}).join('');
+  var sum=vals.reduce(function(a,b){return a+b},0),active=vals.filter(function(v){return v>=MINSTREAK}).length;
+  $('weekSum').textContent=sum?'মোট '+fmt(sum)+', গড় '+fmt(Math.round(sum/7))+' প্রতিদিন, পড়েছেন '+bn(active)+' দিন':'এই সপ্তাহে এখনো পড়া জমা হয়নি।';
+  // বিষয় অনুযায়ী
+  var per={};D.sessions.forEach(function(s){if(keys.indexOf(s.day)>=0)per[s.sub]=(per[s.sub]||0)+s.sec});
+  var ti=tinfo();if(ti)per[D.timer.sub]=(per[D.timer.sub]||0)+ti.focus;
+  var list=D.subjects.map(function(s){return {n:s.name,v:per[s.id]||0}}).sort(function(a,b){return b.v-a.v}),top=list.length?Math.max(list[0].v,1):1;
+  var seen=list.filter(function(x){return x.v>0}),miss=list.filter(function(x){return x.v===0});
+  $('subWeek').innerHTML=!D.subjects.length?'<div class="empty">বিষয় যোগ করলে এখানে হিসাব দেখা যাবে।</div>':
+    (seen.length?seen.map(function(x){return '<div class="sb"><div class="sbh"><span>'+esc(x.n)+'</span><span class="mute">'+fmt(x.v)+'</span></div><div class="sbt"><div class="sbf" style="width:'+Math.max(3,Math.round(x.v/top*100))+'%"></div></div></div>'}).join(''):'<div class="empty">গত ৭ দিনে কোনো বিষয়ে পড়া জমা হয়নি।</div>')+
+    (miss.length&&seen.length?'<div class="mute" style="margin-top:12px">এই সপ্তাহে পড়া হয়নি: '+miss.map(function(x){return esc(x.n)}).join(', ')+'</div>':'');
+}
+
+// ---------- পরীক্ষার কাউন্টডাউন ----------
 function addExam(){var n=$('exName').value.trim(),d=$('exDate').value;
   if(!n||!d){alert('পরীক্ষার নাম ও তারিখ দিন');return}
   D.exams.push({id:uid(),name:n,sub:$('exSub').value,date:d});$('exName').value='';$('exDate').value='';save();render()}
 function delExam(id){D.exams=D.exams.filter(function(e){return e.id!==id});save();render()}
-function daysLeft(d){var a=new Date(dayKey()+'T00:00:00'),b=new Date(d+'T00:00:00');return Math.round((b-a)/86400000)}
+function daysLeft(d){return daysBetween(dayKey(),d)}
 function renderExams(){
   var list=D.exams.slice().sort(function(a,b){return a.date<b.date?-1:1});
   $('examList').innerHTML=list.length?list.map(function(e){
     var n=daysLeft(e.date),txt=n>0?bn(n)+' দিন বাকি':n===0?'আজ পরীক্ষা!':'শেষ হয়েছে';
-    return '<div class="item"><div><b>'+esc(e.name)+'</b><div class="mute">'+esc(subName(e.sub))+' · '+bn(e.date)+'</div></div>'+
+    return '<div class="item"><div><b>'+esc(e.name)+'</b><div class="mute">'+esc(subName(e.sub))+', '+bn(e.date)+'</div></div>'+
     '<div><span class="pill '+(n>=0&&n<=3?'warn':'')+'">'+txt+'</span><button class="ghost" onclick="delExam(\''+e.id+'\')">মুছুন</button></div></div>'
   }).join(''):'<div class="empty">কোনো পরীক্ষা যোগ করা হয়নি।</div>';
 }
 
-// ---------- ৪. ডেইলি রুটিন ----------
+// ---------- ডেইলি রুটিন ----------
 function addRoutine(){var f=$('rtFrom').value,t=$('rtTo').value,k=$('rtTask').value.trim();
   if(!f||!k){alert('শুরুর সময় ও কাজের নাম দিন');return}
   D.routine.push({id:uid(),from:f,to:t,task:k});$('rtTask').value='';save();render()}
 function delRoutine(id){D.routine=D.routine.filter(function(r){return r.id!==id});save();render()}
 function toggleRt(id){var k=dayKey();D.routineDone[k]=D.routineDone[k]||{};D.routineDone[k][id]=!D.routineDone[k][id];save();render()}
-function t12(t){if(!t)return '';var p=t.split(':'),h=+p[0],m=p[1],s=h>=12?'দুপুর/রাত':'সকাল';h=h%12||12;return bn(h)+':'+bn(m)}
+function t12(t){
+  if(!t)return '';var p=t.split(':'),h=+p[0],m=p[1];
+  var w=h<4?'রাত':h<12?'সকাল':h<16?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত';
+  return w+' '+bn(h%12||12)+':'+bn(m);
+}
 function renderRoutine(){
   var done=D.routineDone[dayKey()]||{};
   var list=D.routine.slice().sort(function(a,b){return a.from<b.from?-1:1});
@@ -199,25 +435,47 @@ function renderRoutine(){
   $('rtProg').textContent=list.length?'আজ সম্পন্ন: '+bn(c)+'/'+bn(list.length):'';
   $('rtList').innerHTML=list.length?list.map(function(r){
     return '<div class="item"><label class="row" style="flex:1;gap:10px"><input type="checkbox" style="width:20px;flex:none" '+(done[r.id]?'checked':'')+' onchange="toggleRt(\''+r.id+'\')">'+
-    '<span class="'+(done[r.id]?'done':'')+'"><b>'+esc(r.task)+'</b><div class="mute">'+t12(r.from)+(r.to?' – '+t12(r.to):'')+'</div></span></label>'+
+    '<span class="'+(done[r.id]?'done':'')+'"><b>'+esc(r.task)+'</b><div class="mute">'+t12(r.from)+(r.to?' থেকে '+t12(r.to):'')+'</div></span></label>'+
     '<button class="ghost" onclick="delRoutine(\''+r.id+'\')">মুছুন</button></div>'
   }).join(''):'<div class="empty">আপনার রুটিন এখনো খালি। উপরে কাজ যোগ করুন।</div>';
 }
 
-function render(){renderSubjects();renderTimer();renderExams();renderRoutine()}
+// ---------- ফোনে অ্যাপের মতো ইনস্টল (PWA) ----------
+var deferred=null,instDismissed=false;
+try{instDismissed=localStorage.getItem('st-install-x')==='1'}catch(e){}
+function isStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function renderInstall(){
+  var b=$('install'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(isStandalone()||instDismissed||(!deferred&&!ios)){b.style.display='none';return}
+  b.style.display='block';
+  b.innerHTML='<div class="row"><div><b>ফোনে অ্যাপ হিসেবে রাখুন</b><div class="mute">হোম স্ক্রিন থেকে এক ট্যাপেই খুলবে</div>'+
+    (deferred?'':'<div class="mute" style="margin-top:6px">Safari তে শেয়ার বাটন চেপে "Add to Home Screen" বেছে নিন।</div>')+'</div>'+
+    (deferred?'<button class="fit small" onclick="doInstall()">ইনস্টল</button>':'')+
+    '<button class="fit x" aria-label="বন্ধ করুন" onclick="dismissInstall()">✕</button></div>';
+}
+function doInstall(){if(!deferred)return;deferred.prompt();deferred.userChoice.then(function(){deferred=null;renderInstall()})}
+function dismissInstall(){instDismissed=true;try{localStorage.setItem('st-install-x','1')}catch(e){}renderInstall()}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;renderInstall()});
+window.addEventListener('appinstalled',function(){deferred=null;renderInstall()});
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
+
+// ---------- চালু ----------
+function render(){renderSubjects();renderTimer();renderRevisions();renderExams();renderRoutine();renderHome();renderInstall()}
 function start(){
   $('today').textContent=new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('rvDate').value=dayKey();
   render();
 }
 fetch('/api/me').then(function(r){
-  if(!r.ok){location.href='/login.html';throw 0}
+  if(r.status===401){location.href='/login.html';throw 'auth'}
+  if(!r.ok)throw 'server';
   return r.json();
 }).then(function(me){
   $('who').textContent='স্বাগতম, '+me.name;
   return fetch('/api/data');
 }).then(function(r){return r.json()}).then(function(d){
   D=Object.assign(D,d);start();
-}).catch(function(){});
+}).catch(function(e){if(e!=='auth')$('offline').style.display='block'});
 </script>
 </body>
 </html>

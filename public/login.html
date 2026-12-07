@@ -7,6 +7,7 @@
 <title>StudyTrack - লগইন</title>
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0a1633;--navy2:#12307a;--card:#0f2150;--line:#27428a;--ink:#eef3ff;--mute:#9db0d6;--cy:#22b8f0;--gold:#f5b82e;--acc:#1d5fe0;--warn:#ff9a62}
@@ -81,6 +82,7 @@ function submitForm(){
   .then(function(x){if(x.ok)location.href='/';else{$('err').textContent=x.j.error||'কিছু একটা ভুল হয়েছে';$('go').disabled=false}})
   .catch(function(){$('err').textContent='সার্ভারে সংযোগ হয়নি। একটু পরে আবার চেষ্টা করুন';$('go').disabled=false});
 }
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
 document.addEventListener('keydown',function(e){if(e.key==='Enter')submitForm()});
 </script>
 </body>
