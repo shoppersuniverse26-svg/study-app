@@ -2,6 +2,9 @@ const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
 const { MongoClient } = require('mongodb');
+const { createPushService } = require('./notify');
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { console.warn('web-push পাওয়া যায়নি, পুশ নোটিফিকেশন বন্ধ থাকবে'); }
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -14,7 +17,7 @@ if (!MONGODB_URI) {
 }
 
 const client = new MongoClient(MONGODB_URI);
-let users, studies;
+let users, studies, pushSvc = null;
 
 // ---------- পাসওয়ার্ড ও লগইন টোকেন ----------
 function hashPw(pw, salt) { return crypto.scryptSync(pw, salt, 64).toString('hex'); }
@@ -93,7 +96,34 @@ app.get('/api/data', auth, wrap(async (req, res) => {
 }));
 app.put('/api/data', auth, wrap(async (req, res) => {
   await studies.updateOne({ _id: req.uid }, { $set: { data: req.body } }, { upsert: true });
+  if (pushSvc) await pushSvc.onDataSaved(req.uid, req.body).catch(e => console.error('onDataSaved', e.message));
   res.json({ ok: true });
+}));
+
+// ---------- পুশ নোটিফিকেশন ----------
+const noPush = res => res.status(503).json({ error: 'এই সার্ভারে নোটিফিকেশন চালু নেই' });
+app.get('/api/push/key', auth, (req, res) => pushSvc ? res.json({ key: pushSvc.publicKey }) : noPush(res));
+app.post('/api/push/subscribe', auth, wrap(async (req, res) => {
+  if (!pushSvc) return noPush(res);
+  const ok = await pushSvc.subscribe(req.uid, req.body.sub, req.body.tz);
+  if (!ok) return res.status(400).json({ error: 'সাবস্ক্রিপশন সঠিক নয়' });
+  res.json({ ok: true });
+}));
+app.post('/api/push/unsubscribe', auth, wrap(async (req, res) => {
+  if (!pushSvc) return noPush(res);
+  await pushSvc.unsubscribe(req.uid, String(req.body.endpoint || ''));
+  res.json({ ok: true });
+}));
+app.post('/api/push/test', auth, wrap(async (req, res) => {
+  if (!pushSvc) return noPush(res);
+  // অ্যাপ বন্ধ করে নোটিফিকেশন দেখার জন্য কয়েক সেকেন্ড দেরিতে পাঠানো যায়
+  const delay = Math.min(15, Math.max(0, Number(req.query.delay) || 0));
+  if (delay) {
+    setTimeout(() => pushSvc.test(req.uid).catch(e => console.error('test push', e.message)), delay * 1000);
+    return res.json({ ok: true, delayed: delay });
+  }
+  const n = await pushSvc.test(req.uid);
+  res.json({ ok: true, sent: n });
 }));
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -104,6 +134,11 @@ client.connect().then(async () => {
   users = db.collection('users');
   studies = db.collection('studies');
   await users.createIndex({ email: 1 }, { unique: true });
+  if (webpush) {
+    pushSvc = await createPushService({ push: db.collection('push'), studies, config: db.collection('config'), webpush });
+    setInterval(() => pushSvc.tick().catch(e => console.error('push tick', e.message)), 20000);
+    console.log('পুশ নোটিফিকেশন চালু');
+  }
   app.listen(PORT, () => console.log('ডেটাবেস যুক্ত হয়েছে। চালু: http://localhost:' + PORT));
 }).catch(e => {
   console.error('ডেটাবেসে যুক্ত হতে পারেনি:', e.message);
