@@ -83,3 +83,30 @@ var LX={
 'তারিখ':'day','প্রতিদিনের পড়া':'Daily study','মাসের প্রতিদিনের পড়ার চার্ট':'Chart of daily study this month','সবুজ দাগ মানে লক্ষ্য পূরণ হয়েছে':'Green bars mean the goal was reached','কোন বারে বেশি পড়েন':'Which weekday you study most',
 'অধ্যায়':'chapters','চলমান':'in progress','অবশিষ্ট':'remaining','বাংলা':'বাংলা','এই':'This','আজ':'Today','কাল':'Tomorrow','দিন':'days','মিনিট':'min'
 };
+
+var LX2={
+'ফ্ল্যাশকার্ড':'Flashcards','ভুল খাতা':'Mistake notebook','ক্লাস রুটিন':'Class routine','ফোকাস মোড':'Focus mode','ব্যাজ ও অর্জন':'Badges & achievements',
+'নতুন কার্ড':'New card','প্রশ্ন বা শব্দ (সামনের পাশ)':'Question or word (front)','উত্তর বা অর্থ (পিছনের পাশ)':'Answer or meaning (back)','কার্ড যোগ করুন':'Add card','আমার কার্ড':'My cards','কার্ড পরীক্ষা শুরু করুন':'Start card test','কার্ড পরীক্ষা':'Card test',
+'কার্ড যোগ হয়েছে':'Card added','মোট কার্ড':'Total cards','আজ দেখার কার্ড':'Cards to review today','আজ কোনো কার্ড বাকি নেই':'No cards left for today','সঠিক বললে কার্ড কিছুদিন পরে আসবে, ভুল হলে আজই আবার আসবে':'Correct cards come back after a few days; wrong ones come back today',
+'স্তর':'Level','এখনো কোনো কার্ড নেই। উপরে প্রশ্ন ও উত্তর লিখে যোগ করুন।':'No cards yet. Add a question and answer above.','আজকের পরীক্ষা শেষ':'Today\'s test is complete','প্রথমবারেই জানতাম':'Knew it first time','ভুল হয়েছে':'Got wrong','ঠিক আছে':'OK',
+'প্রশ্ন':'Question','উত্তর দেখুন':'Show answer','উত্তর':'Answer','ভুলে গেছি':'Forgot','জানতাম':'Knew it','প্রশ্ন ও উত্তর দুটোই লিখুন':'Write both a question and an answer',
+'কার্ড দেখার বাকি':'cards to review','প্রশ্ন ও উত্তর বানিয়ে নিজেকে পরীক্ষা করুন':'Make questions and answers and test yourself',
+'ভুল হওয়া প্রশ্ন যোগ করুন':'Add a question you got wrong','প্রশ্ন বা অঙ্কটি লিখুন':'Write the question or problem','আমি যা লিখেছিলাম (না দিলেও চলবে)':'What I wrote (optional)','সঠিক উত্তর ও কেন ভুল হয়েছিল':'Correct answer and why I got it wrong',
+'আবার দেখুন':'Review again','শিখে ফেলেছি':'Learned','সব':'All','ভুল খাতায় যোগ হয়েছে':'Added to the mistake notebook','প্রশ্ন ও সঠিক উত্তর লিখুন':'Write the question and the correct answer',
+'এটি মুছবেন?':'Delete this?','এটি আগেই ফ্ল্যাশকার্ডে আছে':'Already in flashcards','ফ্ল্যাশকার্ডে যোগ হয়েছে':'Added to flashcards','ফ্ল্যাশকার্ডে দিন':'Make flashcard','আমার উত্তর':'My answer','সঠিক':'Correct',
+'উত্তর লুকান':'Hide answer','সঠিক উত্তর দেখুন':'Show correct answer','আবার দেখব':'Review again','এখন পারি':'I can do it now','আর কোনো ভুল বাকি নেই, দারুণ!':'No mistakes left, great!','এখানে কিছু নেই':'Nothing here',
+'এখনো কিছু যোগ করেননি। পরীক্ষা বা অনুশীলনে যে প্রশ্নে ভুল হয় সেটি এখানে জমান।':'Nothing added yet. Collect the questions you get wrong in exams or practice here.',
+'প্রশ্ন আবার দেখার বাকি':'questions to review again','ভুল হওয়া প্রশ্ন জমিয়ে রাখুন':'Keep the questions you got wrong',
+'বের হন':'Exit','স্ক্রিন জেগে থাকবে':'The screen will stay awake','মন অন্য দিকে গেলে একটু লম্বা শ্বাস নিয়ে আবার শুরু করুন':'If your mind wanders, take a deep breath and start again','টাইমার চলছে':'Timer is running','মন না সরিয়ে পড়ার স্ক্রিন':'A distraction-free study screen',
+'সপ্তাহের ক্লাস':'Weekly classes','ক্লাস যোগ করুন':'Add a class','কোন কোন দিন এই ক্লাস হয় বেছে নিন':'Choose the days this class happens','অন্য নাম (না দিলেও চলবে, যেমন: কোচিং)':'Other name (optional, e.g. Coaching)','রুম বা স্থান (না দিলেও চলবে)':'Room or place (optional)',
+'অন্তত একটি দিন বেছে নিন':'Pick at least one day','শুরুর সময় দিন':'Enter a start time','বিষয় বেছে নিন বা নাম লিখুন':'Choose a subject or type a name','ক্লাস যোগ হয়েছে':'Class added','এখন চলছে':'Happening now','পরের ক্লাস':'Next class','এই দিনে কোনো ক্লাস যোগ করা নেই':'No classes added for this day',
+'সপ্তাহের ক্লাসের সময়সূচি':'Your weekly class schedule','ক্লাস':'classes','শুরু':'Start','শেষ করুন':'End',
+'প্রথম পদক্ষেপ':'First step','প্রথমবার পড়া জমা করুন':'Record your first study session','দিন অন্তত ১০ মিনিট পড়ুন':'days in a row, at least 10 minutes a day','টানা':'Study for',
+'ঘণ্টা পড়ে ফেলুন':'hours of study in total','ঘণ্টা পড়া':'hours studied','দিন দৈনিক লক্ষ্য পূরণ করুন':'days of reaching your daily goal','দিন লক্ষ্য পূরণ':'days goal reached',
+'সিলেবাস ট্র্যাকারে':'In the syllabus tracker, finish','অধ্যায় শেষ করুন':'chapters','রিভিশন সম্পন্ন':'revisions done','রিভিশনে':'Complete','ধাপ সম্পন্ন করুন':'revision steps',
+'বার কার্ড পরীক্ষা':'card reviews','ফ্ল্যাশকার্ডে':'Answer','বার উত্তর দিন':'flashcards','ভুল শুধরানো':'Mistake fixer','১০ ভুল প্রশ্ন শিখে ফেলুন':'Master 10 mistaken questions',
+'কাজের মানুষ':'Go-getter','১০ টাস্ক শেষ করুন':'Finish 10 tasks','নোট লেখক':'Note taker','১০ নোট লিখুন':'Write 10 notes','সেরা ফলাফল':'Top results','পরীক্ষার গড় ৮০% বা তার বেশি করুন':'Average 80% or more in exams',
+'নতুন ব্যাজ পেলেন':'New badge earned','ব্যাজ পেয়েছেন':'badges earned','পড়ার সঙ্গে সঙ্গে ব্যাজ নিজে নিজেই খুলে যাবে':'Badges unlock by themselves as you study','পেয়েছেন':'Earned',
+'PDF / প্রিন্ট':'PDF / Print','শেয়ার করুন':'Share','এই ব্রাউজারে প্রিন্ট করা যাচ্ছে না':'Printing is not available in this browser','রিপোর্ট কপি হয়েছে':'Report copied','কপি করা যায়নি':'Could not copy',
+'মাসিক রিপোর্ট':'Monthly report'};
+for(var k2 in LX2)LX[k2]=LX2[k2];
