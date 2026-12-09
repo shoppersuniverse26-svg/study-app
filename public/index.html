@@ -252,6 +252,57 @@ textarea.ta{width:100%;padding:11px;border:1px solid var(--line);border-radius:1
  .printonly{display:block;margin:0 0 10px;font-size:18px;border-bottom:3px solid var(--gold);padding-bottom:6px}
  .card{break-inside:avoid;box-shadow:none}
 }
+/* ---- নতুন টুলস ---- */
+.toast{z-index:90}
+.shov{position:fixed;inset:0;background:rgba(5,10,30,.55);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}.shov.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:71;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s;max-width:560px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.3)}.sheet.on{transform:none}
+.sheet h2{margin:0 0 4px;font-size:19px}
+.rbs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 8px}
+.rb{background:var(--acc2);color:var(--mute);padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:none;font-weight:500}.rb b{font-size:20px;color:var(--ink)}.rb span{font-size:11px;line-height:1.2;text-align:center}
+.rb.on{background:linear-gradient(135deg,#f5b82e,#e89a0c);color:#2a1d00}.rb.on b{color:#2a1d00}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);margin:8px 0;padding:13px;font-weight:500;box-shadow:none}
+.opt .ol{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc2);color:var(--acc);display:grid;place-items:center;font-weight:700}
+.opt .ot{flex:1;overflow-wrap:anywhere;padding-top:3px}
+.opt:disabled{opacity:1;cursor:default}
+.opt.good{border-color:var(--ok);background:rgba(18,128,92,.12)}.opt.good .ol{background:var(--ok);color:#fff}
+.opt.bad{border-color:var(--warn);background:rgba(217,72,15,.1)}.opt.bad .ol{background:var(--warn);color:#fff}
+.prg{height:6px;background:var(--acc2);border-radius:9px;overflow:hidden;margin:6px 0 10px}.prg i{display:block;height:100%;background:linear-gradient(90deg,#22b8f0,#1d5fe0);transition:width .3s}
+.ta{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:4px 0;resize:vertical;font:inherit;color:inherit}
+.fit{width:auto;flex:none;margin:4px 0}
+pre.fmt{background:var(--acc2);border-radius:10px;padding:10px;font:inherit;font-size:14px;white-space:pre-wrap;margin:6px 0;color:var(--ink)}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cg.cgh span{text-align:center;font-size:12px;color:var(--mute);padding:2px 0}
+.cd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1;padding:0;background:var(--acc2);color:var(--ink);border-radius:10px;box-shadow:none;font-weight:500;border:2px solid transparent;min-width:0}
+.cd b{font-size:14px}
+.cd.l1{background:#d4e6fd}.cd.l2{background:#a9ccfa}.cd.l3{background:#6fa6f5;color:#06173a}.cd.l4{background:#2f7be8;color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.l1{background:#1b3a7a}:root:not([data-theme="light"]) .cd.l2{background:#25509f}:root:not([data-theme="light"]) .cd.l3{background:#3a73d6}:root:not([data-theme="light"]) .cd.l4{background:#5b9bff;color:#06173a}}
+:root[data-theme="dark"] .cd.l1{background:#1b3a7a}:root[data-theme="dark"] .cd.l2{background:#25509f}:root[data-theme="dark"] .cd.l3{background:#3a73d6}:root[data-theme="dark"] .cd.l4{background:#5b9bff;color:#06173a}
+.cd.td{border-color:var(--gold)}.cd.sel{outline:2px solid var(--acc);outline-offset:1px}
+.dots{display:flex;gap:2px;height:6px}
+u.x,u.t,u.r,u.g{display:inline-block;width:6px;height:6px;border-radius:50%;text-decoration:none}
+u.x{background:#e5484d}u.t{background:#f5b82e}u.r{background:#12a37a}u.g{background:#6fa6f5;border-radius:2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:10px}.leg u{margin-right:4px}
+.ch3{margin:14px 0 4px;font-size:14px;color:var(--mute)}
+.diag{margin-top:8px}.dg{padding:7px 10px;border-radius:9px;margin:5px 0;font-size:14px}.dg.ok{background:rgba(18,128,92,.13);color:var(--ok)}.dg.bad{background:rgba(217,72,15,.12);color:var(--warn)}
+.dgt{margin-top:8px;font-size:14px;background:var(--acc2);border-radius:10px;padding:8px 12px}.dgt summary{cursor:pointer;font-weight:600}.dgt ol{padding-left:20px;margin:8px 0 2px}.dgt li{margin:5px 0}
+.snd .sndh{display:flex;align-items:center;gap:14px}
+.sndw{display:flex;gap:4px;align-items:flex-end;height:36px;flex:none}.sndw i{width:6px;height:10px;border-radius:3px;background:var(--mute);opacity:.5}
+.sndw.on i{background:var(--cy);opacity:1;animation:sw 1s ease-in-out infinite}.sndw.on i:nth-child(2){animation-delay:.15s}.sndw.on i:nth-child(3){animation-delay:.3s}.sndw.on i:nth-child(4){animation-delay:.45s}.sndw.on i:nth-child(5){animation-delay:.6s}
+@keyframes sw{0%,100%{height:8px}50%{height:34px}}
+@media(prefers-reduced-motion:reduce){.sndw.on i{animation:none;height:22px}}
+.sndg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sndb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--acc2);color:var(--ink);box-shadow:none;border:2px solid transparent;padding:12px}.sndb span{font-size:12px;color:var(--mute);font-weight:400}
+.sndb.on{border-color:var(--acc)}.sndb.play{background:linear-gradient(135deg,rgba(34,184,240,.25),rgba(29,95,224,.25))}
+.wtr{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.wbig b{font-size:40px;line-height:1}.wbig span{color:var(--mute);margin-left:6px}
+.glw{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.gl2{width:22px;height:28px;border:2px solid var(--cy);border-radius:3px 3px 7px 7px;background:transparent;display:block}.gl2.f{background:linear-gradient(180deg,#7fd8f7,#1d9be8)}
+.hbtn{display:flex;gap:8px}.hbtn button{margin:0;flex:1}.hbtn button.plain{width:auto;flex:none;min-width:56px;font-size:22px;padding:6px 16px}.hbtn button:disabled{opacity:.4}
+.hp{position:relative;display:flex;gap:6px;height:120px;margin-top:10px}
+.hc{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}.hv{font-size:11px;color:var(--mute);height:15px}.hbw{flex:1;width:100%;display:flex;align-items:flex-end}.hbw i{display:block;width:100%;background:#9cc4f8;border-radius:5px 5px 0 0;min-height:2px}.hbw i.hit{background:linear-gradient(180deg,#22b8f0,#1d5fe0)}.hc.today .hbw i{outline:2px solid var(--gold)}.hd{font-size:12px;color:var(--mute);margin-top:3px}
+.hl{display:none}
+.frc{font-size:34px;font-weight:700;letter-spacing:6px;text-align:center;margin:6px 0 12px;font-variant-numeric:tabular-nums}.frcode{text-align:center}.frcode .row button{flex:1}
+.lb{margin-top:10px}.lbr{display:flex;gap:10px;align-items:center;padding:8px 6px;border-radius:12px}.lbr.me{background:var(--acc2)}.lbn{width:30px;text-align:center;font-size:20px;flex:none}.lbm{flex:1;min-width:0}.lbt{display:flex;justify-content:space-between;gap:8px}.lbt span{color:var(--mute);font-size:14px;white-space:nowrap}
+.card .row{display:flex;align-items:center;gap:8px}
 </style>
 <script src="lang-en.js"></script>
 </head>
@@ -332,17 +383,7 @@ textarea.ta{width:100%;padding:11px;border:1px solid var(--line);border-radius:1
 <!-- আরও (৩-ডট মেনু, ডান পাশ) -->
 <aside class="drawer right" id="dMore" role="dialog" aria-label="আরও" aria-hidden="true">
   <div class="dh"><h2>স্টাডি টুলস</h2><button onclick="closeDrawer()" aria-label="বন্ধ করুন">বন্ধ</button></div>
-  <div class="db">
-    <button class="mi" onclick="openPage('pgNotes')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><span class="t"><b>নোট</b><span id="mNotes"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openPage('pgCards')"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></span><span class="t"><b>ফ্ল্যাশকার্ড</b><span id="mCards"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openPage('pgMist')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M9 9l5 5M14 9l-5 5"/></svg></span><span class="t"><b>ভুল খাতা</b><span id="mMist"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openPage('pgSyl')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg></span><span class="t"><b>সিলেবাস ট্র্যাকার</b><span id="mSyl"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openPage('pgRep')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="t"><b>মাসিক রিপোর্ট</b><span id="mRep"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openPage('pgCls')"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14h2M14 14h2"/></svg></span><span class="t"><b>ক্লাস রুটিন</b><span id="mCls"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openFocus()"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span><span class="t"><b>ফোকাস মোড</b><span id="mFoc"></span></span><span class="ar">›</span></button>
-    <button class="mi" onclick="openPage('pgBadge')"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></span><span class="t"><b>ব্যাজ ও অর্জন</b><span id="mBdg"></span></span><span class="ar">›</span></button>
-    <div class="mute" style="text-align:center;margin-top:18px">নতুন টুল এখানে যোগ হবে।</div>
-  </div>
+  <div class="db"><div id="menuBody"></div></div>
 </aside>
 <!-- পূর্ণ পর্দার পেজ -->
 <div class="page" id="pgNotes" aria-hidden="true" role="dialog" aria-label="নোট">
@@ -792,13 +833,15 @@ function setPreset(){if(D.timer)return;D.tpreset=$('preset').value;save();render
 function toggleTimer(){
   if(D.timer){
     var i=tinfo();
-    if(i.focus>=5)D.sessions.push({id:uid(),sub:D.timer.sub,sec:i.focus,day:dayKey()});
+    var rs=null;if(i.focus>=5){rs={id:uid(),sub:D.timer.sub,sec:i.focus,day:dayKey()};D.sessions.push(rs)}
     D.timer=null;lastPhase=null;document.title='StudyTrack';checkGoal();save();render();
+    if(window.onSessionEnd)onSessionEnd(rs);
   }else{
     var sub=$('timerSub').value;if(!sub){alert('আগে একটি বিষয় যোগ করুন ও বেছে নিন');showTab('s-sub');return}
     var p=presetVals();initAudio();
     D.timer={sub:sub,start:Date.now(),mode:D.tmode,fm:p.f,bm:p.b};
     lastPhase='focus';save();render();
+    if(window.onSessionStart)onSessionStart();
   }
 }
 function drawClock(){
@@ -816,6 +859,7 @@ function drawClock(){
     el.classList.toggle('brk',i.phase==='break');
     $('phase').textContent='রাউন্ড '+bn(i.round)+(i.phase==='focus'?': মনোযোগ দিয়ে পড়ুন':': বিরতি নিন, একটু হাঁটুন');
     document.title=el.textContent+(i.phase==='focus'?' পড়া':' বিরতি')+' StudyTrack';
+    if(lastPhase&&i.phase!==lastPhase&&window.onPhase)onPhase(i.phase);
     if(lastPhase&&i.phase!==lastPhase){
       if(S().nPomo)notifyNow(i.phase==='break'?'বিরতি নিন':'বিরতি শেষ, আবার পড়ুন',i.phase==='break'?'রাউন্ড '+bn(i.round)+' শেষ':'রাউন্ড '+bn(i.round)+' শুরু');
       else{ring();vib()}
@@ -1039,6 +1083,7 @@ var BNRE=/[ঀ-৿]/;
 function trText(s){
   if(!s||!BNRE.test(s))return s;
   if(TC[s]!==undefined)return TC[s];
+  if(typeof LXE==='object'){var t0=s.trim();if(LXE.hasOwnProperty(t0)){TC[s]=s.replace(t0,LXE[t0]);return TC[s]}}
   var r=s.replace(/([\d০-৯])\s*(টি|টা|খানা)/g,'$1'),d=buildDict();
   for(var i=0;i<d.length;i++){if(r.indexOf(d[i][0])>=0)r=r.split(d[i][0]).join(d[i][1])}
   r=r.replace(/[০-৯]/g,function(c){return '০১২৩৪৫৬৭৮৯'.indexOf(c)}).replace(/ {2,}/g,' ').replace(/ ?।/g,'.');
@@ -1087,7 +1132,7 @@ var pages=[],curNote=null,repM=null;
 function openPage(id){
   closeDrawer(true);if(pages.indexOf(id)>=0)return;
   pages.push(id);var p=$(id);p.classList.add('on');p.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
-  try{history.pushState({pg:id},'')}catch(e){}
+  try{history.pushState({pg:id,depth:pages.length},'')}catch(e){}
   refreshPage(id);p.querySelector('.pb')&&(p.querySelector('.pb').scrollTop=0);
 }
 function refreshPage(id){if(id==='pgNotes')renderNotes();else if(id==='pgSyl')renderSyl();else if(id==='pgRep')renderReport();else if(id==='pgCards')renderCards();else if(id==='pgCardRev')renderCardRev();else if(id==='pgMist')renderMist();else if(id==='pgCls')renderCls();else if(id==='pgBadge')renderBadges();else if(id==='pgFocus')focusRender()}
@@ -1100,7 +1145,7 @@ function hidePage(){
   renderMore();
 }
 function closePage(){if(!pages.length)return;var n=pages.length;try{history.back();setTimeout(function(){if(pages.length===n)hidePage()},250)}catch(e){hidePage()}}
-window.addEventListener('popstate',function(){if(pages.length)hidePage()});
+window.addEventListener('popstate',function(e){var want=e.state&&typeof e.state.depth==='number'?e.state.depth:0;while(pages.length>want)hidePage()});
 function renderMore(){
   var n=(D.notes||[]).length,ch=(D.chapters||[]),dn=ch.filter(function(c){return c.st===2}).length;
   $('mNotes').textContent=n?bn(n)+'টি নোট':'নোট লিখে রাখুন';
@@ -1417,10 +1462,13 @@ function shareReport(){
 function render(){renderSubjects();renderTimer();renderRevisions();renderExams();renderTasks();renderRoutine();renderHome();renderInstall();renderMore();checkBadges()}
 function setToday(){$('today').textContent=new Date().toLocaleDateString(LANG()==='en'?'en-GB':'bn-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 function start(){
+  if(window.ensureData)ensureData();
   setToday();
   $('rvDate').value=dayKey();
+  if(window.onStart)onStart();
   applyTheme();applyLang();render();syncPush();
 }
+function boot(){if(window.__booted)return;window.__booted=1;
 fetch('/api/me').then(function(r){
   if(r.status===401){location.href='/login.html';throw 'auth'}
   if(!r.ok)throw 'server';
@@ -1431,6 +1479,9 @@ fetch('/api/me').then(function(r){
 }).then(function(r){return r.json()}).then(function(d){
   D=Object.assign(D,d);D.notifs=D.notifs||[];D.tasks=D.tasks||[];D.revisions=D.revisions||[];D.notes=D.notes||[];D.chapters=D.chapters||[];D.cards=D.cards||[];D.mistakes=D.mistakes||[];D.classes=D.classes||[];D.stat=D.stat||{rev:0};start();
 }).catch(function(e){if(e!=='auth')$('offline').style.display='block'});
+}
+window.addEventListener('load',function(){setTimeout(boot,0)});
 </script>
+<script src="tools2.js"></script>
 </body>
 </html>

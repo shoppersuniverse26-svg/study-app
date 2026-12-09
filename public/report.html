@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a1633">
+<title>StudyTrack রিপোর্ট</title>
+<link rel="icon" href="/icon-64.png">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3fb;--card:#fff;--ink:#0d1b3d;--mute:#5d6b8a;--line:#dbe3f1;--acc:#1d5fe0;--acc2:#e7f0ff;--gold:#f5b82e;--ok:#12805c;--warn:#d9480f;--navy:#0a1633}
+@media(prefers-color-scheme:dark){:root{--bg:#07102a;--card:#0f1d42;--ink:#eaf0ff;--mute:#9db0d6;--line:#1f3266;--acc:#4d8dff;--acc2:#15295c;--ok:#4fd6a4;--warn:#ff9a62}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:16px;line-height:1.5}
+header{background:linear-gradient(135deg,#0a1633,#12307a);color:#fff;padding:22px 16px 56px;text-align:center}
+header img{height:44px;width:auto}
+header h1{margin:10px 0 2px;font-size:22px}
+header p{margin:0;color:#aebfe6;font-size:14px}
+main{max-width:640px;margin:-36px auto 40px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 4px 18px rgba(13,27,61,.07)}
+h2{margin:0 0 10px;font-size:17px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kp div{background:var(--acc2);border-radius:12px;padding:10px 12px}
+.kp b{display:block;font-size:20px}.kp span{font-size:13px;color:var(--mute)}
+.plot{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:18px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.col .bw{flex:1;width:100%;display:flex;align-items:flex-end}
+.col .bar{width:100%;background:linear-gradient(180deg,#22b8f0,#1d5fe0);border-radius:6px 6px 0 0;min-height:2px}
+.col.today .bar{background:linear-gradient(180deg,#f5b82e,#e89a0c)}
+.col .v{font-size:11px;color:var(--mute);height:16px;white-space:nowrap}
+.col .d{font-size:12px;color:var(--mute);margin-top:4px}
+.sb{margin:10px 0}.sbh{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.sbt{height:9px;background:var(--acc2);border-radius:9px;overflow:hidden;margin-top:4px}.sbf{height:100%;background:linear-gradient(90deg,#22b8f0,#1d5fe0)}
+.ex{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.ex:last-child{border:0}
+.mute{color:var(--mute);font-size:14px}
+.err{text-align:center;padding:30px 10px}.err b{font-size:18px;display:block;margin-bottom:6px}
+.note{text-align:center;color:var(--mute);font-size:13px;margin-top:16px}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:13px;background:var(--acc2);color:var(--acc)}
+.pill.ok{background:rgba(18,128,92,.14);color:var(--ok)}
+.sk{height:90px;background:var(--acc2);border-radius:12px;animation:p 1.2s infinite alternate}@keyframes p{to{opacity:.5}}
+@media print{header{background:#fff;color:#000}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="StudyTrack"><h1 id="ttl">পড়ার রিপোর্ট</h1><p id="sub"></p></header>
+<main id="m"><div class="card"><div class="sk"></div></div><div class="card"><div class="sk"></div></div></main>
+<script>
+(function(){
+var L='bn',T={
+ bn:{rep:'পড়ার রিপোর্ট',of:' এর ',asof:'হালনাগাদ: ',wk:'এই সপ্তাহের পড়া',wkt:'গত ৭ দিনে',mo:'এই মাসে',tot:'মোট',avg:'দিনে গড়',streak:'বর্তমান স্ট্রিক',best:'সেরা স্ট্রিক',days:'দিন',gd:'গত ৩০ দিনে লক্ষ্য পূরণ',gl:'দৈনিক লক্ষ্য',min:'মিনিট',subj:'বিষয় অনুযায়ী (গত ৩০ দিন)',ex:'পরীক্ষা',up:'আসছে',past:'হয়ে গেছে',none:'এখনো কোনো পড়ার তথ্য নেই',nex:'কোনো পরীক্ষা নেই',nf:'লিংকটি পাওয়া যায়নি',h:'ঘণ্টা',m:'মিনিট',foot:'এটি শুধু দেখার জন্য। তথ্য StudyTrack অ্যাপ থেকে নেওয়া।',print:'প্রিন্ট করুন'},
+ en:{rep:'Study report',of:"'s ",asof:'Updated: ',wk:'Study this week',wkt:'Last 7 days',mo:'This month',tot:'Total',avg:'Daily average',streak:'Current streak',best:'Best streak',days:'days',gd:'Goal met in last 30 days',gl:'Daily goal',min:'min',subj:'By subject (last 30 days)',ex:'Exams',up:'Upcoming',past:'Done',none:'No study data yet',nex:'No exams',nf:'Link not found',h:'h',m:'min',foot:'View only. Data comes from the StudyTrack app.',print:'Print'}
+};
+var DNb=['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'],DNe=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function t(k){return T[L][k]}
+function bn(n){n=String(n);return L==='en'?n:n.replace(/\d/g,function(c){return '০১২৩৪৫৬৭৮৯'[c]})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60);if(L==='en')return h?h+' h'+(m?' '+m+' min':''):m+' min';return h?bn(h)+' ঘণ্টা'+(m?' '+bn(m)+' মিনিট':''):bn(m)+' মিনিট'}
+function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function add(k,n){var d=new Date(k+'T00:00:00');d.setDate(d.getDate()+n);return dk(d)}
+var m=document.getElementById('m');
+function fail(msg){document.getElementById('ttl').textContent='StudyTrack';m.innerHTML='<div class="card err"><b>'+esc(msg)+'</b><div class="mute">লিংকটি যিনি পাঠিয়েছেন তাঁকে নতুন লিংক পাঠাতে বলুন।<br>Ask the sender for a new link.</div></div>'}
+var tok=location.pathname.split('/').filter(Boolean).pop()||'';
+fetch('/api/report/'+encodeURIComponent(tok),{cache:'no-store'}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||T.bn.nf);return j})}).then(draw).catch(function(e){fail(e.message||T.bn.nf)});
+function draw(d){
+  L=d.lang==='en'?'en':'bn';document.documentElement.lang=L;
+  document.getElementById('ttl').textContent=(d.name?d.name+(L==='en'?"'s ":' এর '):'')+t('rep');
+  document.title='StudyTrack - '+t('rep');
+  var today=d.asOf;document.getElementById('sub').textContent=t('asof')+new Date(today+'T00:00:00').toLocaleDateString(L==='en'?'en-GB':'bn-BD',{day:'numeric',month:'long',year:'numeric'});
+  var h='';
+  if(d.opts.study){
+    var tot={},sub={};(d.sessions||[]).forEach(function(s){tot[s.day]=(tot[s.day]||0)+s.sec});
+    var days=[];for(var i=6;i>=0;i--)days.push(add(today,-i));
+    var vals=days.map(function(k){return tot[k]||0}),wk=vals.reduce(function(a,b){return a+b},0),mx=Math.max.apply(null,vals.concat([1]));
+    var mk=today.slice(0,7),mo=0;Object.keys(tot).forEach(function(k){if(k.slice(0,7)===mk)mo+=tot[k]});
+    h+='<div class="card"><h2>'+t('wk')+'</h2><div class="kp"><div><b>'+fmt(wk)+'</b><span>'+t('wkt')+'</span></div><div><b>'+fmt(mo)+'</b><span>'+t('mo')+'</span></div></div>';
+    if(!(d.sessions||[]).length)h+='<div class="mute" style="margin-top:10px">'+t('none')+'</div>';
+    h+='<div class="plot">'+days.map(function(k,i){var v=vals[i],wd=new Date(k+'T00:00:00').getDay();return '<div class="col'+(k===today?' today':'')+'"><span class="v">'+(v?bn(+(v/3600).toFixed(1))+(L==='en'?' h':' ঘ'):'')+'</span><div class="bw"><div class="bar" style="height:'+Math.round(v/mx*100)+'%"></div></div><span class="d">'+(L==='en'?DNe:DNb)[wd]+'</span></div>'}).join('')+'</div></div>';
+    var from=add(today,-29);(d.sessions||[]).forEach(function(s){if(s.day>=from){var n=s.sub||'-';sub[n]=(sub[n]||0)+s.sec}});
+    var ks=Object.keys(sub).sort(function(a,b){return sub[b]-sub[a]});
+    if(ks.length){var sum=ks.reduce(function(a,k){return a+sub[k]},0);
+      h+='<div class="card"><h2>'+t('subj')+'</h2>'+ks.map(function(k){return '<div class="sb"><div class="sbh"><span>'+esc(k)+'</span><span class="mute">'+fmt(sub[k])+' ('+bn(Math.round(sub[k]/sum*100))+'%)</span></div><div class="sbt"><div class="sbf" style="width:'+Math.round(sub[k]/ks.reduce(function(a,x){return Math.max(a,sub[x])},1)*100)+'%"></div></div></div>'}).join('')+'</div>';
+    }
+  }
+  if(d.opts.goal&&d.streak){
+    h+='<div class="card"><h2>'+t('streak')+'</h2><div class="kp"><div><b>'+bn(d.streak.cur)+' '+t('days')+'</b><span>'+t('streak')+'</span></div><div><b>'+bn(d.streak.best)+' '+t('days')+'</b><span>'+t('best')+'</span></div><div><b>'+bn(d.goalDays30||0)+' / '+bn(30)+'</b><span>'+t('gd')+'</span></div><div><b>'+bn(d.goal)+' '+t('min')+'</b><span>'+t('gl')+'</span></div></div></div>';
+  }
+  if(d.opts.exams){
+    var ex=(d.exams||[]).slice().sort(function(a,b){return a.date<b.date?1:-1}).slice(0,15);
+    h+='<div class="card"><h2>'+t('ex')+'</h2>'+(ex.length?ex.map(function(e){
+      var up=e.date>=today,left=Math.round((new Date(e.date+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
+      var res=e.got!=null&&e.total?'<b>'+bn(e.got)+' / '+bn(e.total)+'</b>':up?'<span class="pill">'+(left===0?(L==='en'?'Today':'আজ'):bn(left)+' '+t('days'))+'</span>':'<span class="mute">-</span>';
+      return '<div class="ex"><div><b>'+esc(e.name)+'</b><div class="mute">'+esc(e.sub)+(e.sub?', ':'')+bn(e.date)+'</div></div><div>'+res+'</div></div>'}).join(''):'<div class="mute">'+t('nex')+'</div>')+'</div>';
+  }
+  h+='<div class="note">'+t('foot')+'<br><a href="#" onclick="window.print();return false" style="color:var(--acc)">'+t('print')+'</a></div>';
+  m.innerHTML=h;
+}
+})();
+</script>
+</body>
+</html>
