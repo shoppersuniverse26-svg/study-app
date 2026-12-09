@@ -5,7 +5,8 @@ const DEFAULTS = {
   nDaily: true, dailyTime: '18:00',
   nRoutine: true, routineLead: 5,
   nRev: true, nExam: true, nTask: true, morning: '08:00',
-  nStreak: true, streakTime: '21:00'
+  nStreak: true, streakTime: '21:00',
+  nWater: false, waterGoal: 8, nSleep: false, bedTime: '23:00'
 };
 const RINT = [1, 3, 7, 14, 30];
 const MIN_STREAK = 600; // দিনে অন্তত ১০ মিনিট
@@ -104,6 +105,17 @@ function minuteMessages(data, now, tz, sent) {
     if (cur > 0 && ts < MIN_STREAK && due(toMin(S.streakTime, 1260), key))
       out.push({ key, tag: 'streak', title: bn(cur) + ' দিনের স্ট্রিক বাঁচান', body: 'আজ অন্তত ১০ মিনিট পড়লেই স্ট্রিক থাকবে।' });
   }
+  if (S.nWater) {
+    const wd = (data.health && data.health[today]) || {}, w = +wd.w || 0, wg = +S.waterGoal || 8;
+    [600, 720, 840, 960, 1080, 1200].forEach(t => {
+      const key = 'water_' + today + '_' + t;
+      if (w < wg && due(t, key)) out.push({ key, tag: 'water', title: 'পানি খাওয়ার সময়', body: 'আজ ' + bn(w) + ' গ্লাস খেয়েছেন, লক্ষ্য ' + bn(wg) + ' গ্লাস। এক গ্লাস পানি খেয়ে নিন।' });
+    });
+  }
+  if (S.nSleep && !studying) {
+    const key = 'sleep_' + today;
+    if (due(toMin(S.bedTime, 1380), key)) out.push({ key, tag: 'sleep', title: 'ঘুমানোর সময় হয়েছে', body: 'ভালো ঘুম পড়া মনে রাখতে সাহায্য করে। এখন বিশ্রামে যান।' });
+  }
   return out;
 }
 
@@ -141,14 +153,23 @@ async function createPushService({ push, studies, config, webpush, log }) {
   }
   webpush.setVapidDetails('mailto:' + (process.env.VAPID_EMAIL || 'admin@studytrack.app'), keys.publicKey, keys.privateKey);
 
-  async function sendTo(p, msg) {
-    const subs = p.subs || [], dead = [];
-    await Promise.all(subs.map(s => webpush.sendNotification(s, JSON.stringify({ title: msg.title, body: msg.body, tag: msg.tag, url: '/' }), { TTL: 3600 })
-      .catch(e => { if (e && (e.statusCode === 404 || e.statusCode === 410)) dead.push(s.endpoint); else log.error('push error', e && e.statusCode, e && e.message); })));
+  const lastTest = {};
+  function hostOf(ep) { try { return new URL(ep).host; } catch (e) { return ''; } }
+  // প্রতিটি সাবস্ক্রিপশনে পাঠায় ও ফলাফলের তালিকা ফেরত দেয়
+  async function sendTo(p, msg, opt) {
+    opt = opt || {};
+    const subs = p.subs || [], dead = [], results = [];
+    await Promise.all(subs.map(s => webpush.sendNotification(s, JSON.stringify({ title: msg.title, body: msg.body, tag: msg.tag, url: '/' }), { TTL: opt.ttl || 3600, urgency: 'high' })
+      .then(r => { results.push({ ok: true, status: r && r.statusCode, host: hostOf(s.endpoint) }); })
+      .catch(e => {
+        results.push({ ok: false, status: e && e.statusCode, host: hostOf(s.endpoint), msg: String((e && (e.body || e.message)) || '').slice(0, 160) });
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) dead.push(s.endpoint); else log.error('push error', e && e.statusCode, e && e.message);
+      })));
     if (dead.length) {
       p.subs = subs.filter(s => dead.indexOf(s.endpoint) < 0);
       await push.updateOne({ _id: p._id }, { $set: { subs: p.subs } });
     }
+    if (opt.collect) opt.collect.push.apply(opt.collect, results);
     return subs.length - dead.length;
   }
 
@@ -205,8 +226,17 @@ async function createPushService({ push, studies, config, webpush, log }) {
     },
     async test(uid) {
       const cur = await push.findOne({ _id: uid });
-      if (!cur) return 0;
-      return sendTo(cur, { title: 'StudyTrack', body: 'নোটিফিকেশন ঠিকঠাক কাজ করছে!', tag: 'test' });
+      if (!cur || !(cur.subs && cur.subs.length)) { lastTest[uid] = { at: Date.now(), subs: 0, results: [] }; return 0; }
+      const res = [];
+      const n = await sendTo(cur, { title: 'StudyTrack', body: 'নোটিফিকেশন ঠিকঠাক কাজ করছে!', tag: 'test' }, { ttl: 120, collect: res });
+      lastTest[uid] = { at: Date.now(), subs: cur.subs.length, results: res };
+      return n;
+    },
+    // ডায়াগনস্টিক: এই ফোনের সাবস্ক্রিপশন সার্ভারে আছে কিনা ও শেষ টেস্টের ফল
+    async status(uid, endpoint) {
+      const cur = await push.findOne({ _id: uid });
+      const subs = (cur && cur.subs) || [];
+      return { enabled: true, subs: subs.length, mine: !!endpoint && subs.some(s => s.endpoint === endpoint), hosts: subs.map(s => hostOf(s.endpoint)), last: lastTest[uid] || null };
     },
     // ডেটা সেভ হলে পোমোডোরো ও সেটিংসের সারাংশ রাখা, যাতে প্রতি ২০ সেকেন্ডে পুরো ডেটা পড়তে না হয়
     async onDataSaved(uid, data) {
