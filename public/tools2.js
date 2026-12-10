@@ -305,12 +305,12 @@ function planCompute(){
     var rem=D.chapters.filter(function(c){return c.sub===s.id&&c.st<2});
     var ex=D.exams.filter(function(e){return e.sub===s.id&&daysLeft(e.date)>=0}).map(function(e){return daysLeft(e.date)}).sort(function(a,b){return a-b});
     var nd=ex.length?ex[0]:null,rt=avgRating(s.id,30),rv=revDue.filter(function(o){return o.r.sub===s.id}).length;
-    var w=Math.min(rem.length,10)||1;
+    var hardN=rem.filter(function(c){return c.hard}).length,w=(Math.min(rem.length,10)+hardN*0.7)||1;
     if(nd!==null)w*=1+6/(1+nd);
     var weak=rt&&rt.n>=2&&rt.avg<3;if(weak)w*=1.4;
     w+=rv*0.5;
     var why=[];if(nd!==null&&nd<=14)why.push(nd===0?'আজ পরীক্ষা':'পরীক্ষা '+bn(nd)+' দিন পরে');
-    if(rem.length)why.push(bn(rem.length)+'টি অধ্যায় বাকি');if(weak)why.push('মূল্যায়ন কম');if(rv)why.push(bn(rv)+'টি রিভিশন বাকি');
+    if(rem.length)why.push(bn(rem.length)+'টি অধ্যায় বাকি');if(hardN)why.push(bn(hardN)+'টি কঠিন অধ্যায়');if(weak)why.push('মূল্যায়ন কম');if(rv)why.push(bn(rv)+'টি রিভিশন বাকি');
     return {id:s.id,name:s.name,w:w,rem:rem,why:why,ptr:0};
   });
   var G=D.goal,bs=G>=60?30:15,perDay=Math.max(1,Math.round(G/bs)),rest=(D.plan&&D.plan.rest)||[],carry={};
@@ -809,5 +809,656 @@ function buildPages(){
   // সার্ভার-নির্ভর পেজ আগে থেকে লোড
   PAGE_R.pgFr=function(){renderFr();loadFr()};
 }
+
+// =====================================================================
+// ধাপ ৩: রিভিশন মোড, নম্বর বিশ্লেষণ, চ্যালেঞ্জ, অভ্যাস, কঠিন অধ্যায়, ফোন-মুক্ত মোড,
+// লক্ষ্য, সাপ্তাহিক মূল্যায়ন, স্টাডি রুম, সবার র‍্যাংক, রঙ ও লেখার আকার
+// =====================================================================
+Object.assign(DS,{accent:'blue',amoled:false,fscale:100,phoneFree:false,keepAwake:true,chalOn:true});
+var _ensure3=ensureData;
+ensureData=function(){_ensure3();D.chal=D.chal||{};D.reflect=D.reflect||{};D.dream=D.dream||{};D.stat=D.stat||{rev:0};D.stat.cd=D.stat.cd||{}};
+var _cleanImport3=cleanImport;
+cleanImport=function(o){var r=_cleanImport3(o);if(!r)return r;['chal','reflect','dream'].forEach(function(k){if(o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))r[k]=o[k]});return r};
+var _doRestore3=doRestore;
+doRestore=function(){
+  var c=pendingRestore,mode=restoreMode;_doRestore3();
+  if(!c)return;
+  if(mode==='replace'){['chal','reflect','dream'].forEach(function(k){if(c[k])D[k]=c[k]})}
+  else{
+    if(c.chal)D.chal=Object.assign({},c.chal,D.chal||{});
+    if(c.reflect)D.reflect=Object.assign({},c.reflect,D.reflect||{});
+    if(c.dream&&!D.dream.title)D.dream=c.dream;
+  }
+  ensureData();save();
+};
+var WDN=function(){var loc=LANG()==='en'?'en-GB':'bn-BD',a=[];for(var i=0;i<7;i++)a.push(new Date(2024,0,7+i).toLocaleDateString(loc,{weekday:'long'}));return a};
+function ea(t){return esc(t==null?'':t).replace(/"/g,'&quot;')}
+function pct(a,b){return b>0?Math.round(a/b*100):0}
+function sumSec(fn){var s=0;D.sessions.forEach(function(x){if(fn(x))s+=x.sec});return s}
+function chapById(id){return D.chapters.filter(function(c){return c.id===id})[0]}
+function bar(p,cls){return '<div class="sbt"><div class="sbf '+(cls||'')+'" style="width:'+Math.max(0,Math.min(100,p))+'%"></div></div>'}
+function seeded(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return function(){h+=0x6D2B79F5;var t=Math.imul(h^h>>>15,1|h);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
+
+// ---------- রঙ ও লেখার আকার ----------
+var PAL=[
+ {id:'blue',n:'নীল',c:'#1d5fe0'},
+ {id:'green',n:'সবুজ',c:'#0f8a5f',l:{acc:'#0f8a5f',acc2:'#e3f6ee',cy:'#34c38f'},d:{acc:'#3ed598',acc2:'#12372c',cy:'#5de3b0'}},
+ {id:'purple',n:'বেগুনি',c:'#6d4bd8',l:{acc:'#6d4bd8',acc2:'#efe9ff',cy:'#a78bfa'},d:{acc:'#9b82ff',acc2:'#2a2060',cy:'#c4b5fd'}},
+ {id:'rose',n:'গোলাপি',c:'#d6336c',l:{acc:'#d6336c',acc2:'#ffe8f0',cy:'#ff7aa8'},d:{acc:'#ff6b9a',acc2:'#4a1730',cy:'#ff9ec0'}},
+ {id:'orange',n:'কমলা',c:'#e8590c',l:{acc:'#e8590c',acc2:'#fff0e6',cy:'#ffa94d'},d:{acc:'#ff8a3d',acc2:'#4a2410',cy:'#ffb870'}},
+ {id:'teal',n:'ফিরোজা',c:'#0c8599',l:{acc:'#0c8599',acc2:'#e3f9fc',cy:'#3bc9db'},d:{acc:'#3bc9db',acc2:'#0f3a42',cy:'#66d9e8'}}
+];
+function isDark(){var t=S().theme;return t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function applyLook(){
+  var s=S(),r=document.documentElement.style,dk=isDark(),p=PAL.filter(function(x){return x.id===s.accent})[0]||PAL[0];
+  ['--acc','--acc2','--cy','--bg','--card','--line'].forEach(function(k){r.removeProperty(k)});
+  var v=p.id==='blue'?null:(dk?p.d:p.l);
+  if(v){r.setProperty('--acc',v.acc);r.setProperty('--acc2',v.acc2);r.setProperty('--cy',v.cy)}
+  if(dk&&s.amoled){r.setProperty('--bg','#000');r.setProperty('--card','#0b0c12');r.setProperty('--line','#1b1d29')}
+  applyFont();
+  document.querySelectorAll('.swa').forEach(function(b){var on=b.dataset.acc===(s.accent||'blue');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+}
+var FSBASE=null;
+function fontBase(){
+  if(FSBASE)return FSBASE;FSBASE=[];
+  function walk(rules,inPrint){
+    for(var i=0;i<rules.length;i++){var r=rules[i];
+      if(r.type===1){var fs=r.style&&r.style.getPropertyValue('font-size');if(!inPrint&&fs&&/^[0-9.]+px$/.test(fs))FSBASE.push([r.selectorText,parseFloat(fs)])}
+      else if(r.type===4){walk(r.cssRules,inPrint||/print/.test(r.media.mediaText))}
+    }
+  }
+  try{for(var j=0;j<document.styleSheets.length;j++){var ss=document.styleSheets[j];if(ss.ownerNode&&ss.ownerNode.id==='fsx')continue;try{walk(ss.cssRules,false)}catch(e){}}}catch(e){}
+  return FSBASE;
+}
+function applyFont(){
+  var f=(+S().fscale||100)/100,st=$('fsx');
+  if(f===1){if(st)st.textContent='';return}
+  if(!st){st=document.createElement('style');st.id='fsx';document.head.appendChild(st)}
+  var base=fontBase(),css='@media screen{';
+  base.forEach(function(b){css+=b[0]+'{font-size:'+(Math.round(b[1]*f*10)/10)+'px!important}'});
+  st.textContent=css+'}';
+}
+var _applyTheme3=applyTheme;
+applyTheme=function(){_applyTheme3();applyLook()};
+try{if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){applyLook()})}catch(e){}
+function setAccent(id){setS('accent',id);applyLook()}
+
+// ---------- আজকের কথা ----------
+var QUOTES=[
+ 'আজকের ছোট পড়াটাই কালকের বড় আত্মবিশ্বাস।','প্রতিদিন একটু একটু করে এগোলে পাহাড়ও পার হওয়া যায়।','কঠিন লাগছে মানে তুমি নতুন কিছু শিখছ।',
+ 'নিয়মিত ২০ মিনিট, অনিয়মিত ৫ ঘণ্টার চেয়ে ভালো।','ভুল করা দোষ নয়, একই ভুল বারবার না ধরাই আসল সমস্যা।','শুরুটাই সবচেয়ে কঠিন। টাইমার চালিয়ে দাও, বাকিটা সহজ হয়ে যাবে।',
+ 'অন্যের সাথে নয়, গতকালের নিজের সাথে প্রতিযোগিতা করো।','বিশ্রামও পড়ার অংশ। ঘুম ভালো হলে মনে থাকে বেশি।','যা আজ কঠিন, পরীক্ষার হলে সেটাই তোমার সবচেয়ে বড় শক্তি হবে।',
+ 'ফোনটা একটু দূরে রাখো, মনটা কাছে আসবে।','একটি অধ্যায় শেষ মানে এক ধাপ এগিয়ে যাওয়া।','স্বপ্ন দেখাই যথেষ্ট নয়। আজকের পড়াটা সেই স্বপ্নের ইট।',
+ 'যে প্রশ্নে আটকে যাও, সেটাই লিখে রাখো। পরে সেটাই তোমার সেরা প্রস্তুতি।','হাল ছেড়ো না। আজ যা পারছ না, কয়েকদিন পরে তা সহজ লাগবে।','ছোট জয়গুলো উদযাপন করো। প্রতিটি স্ট্রিক একটি অভ্যাস।',
+ 'রিভিশন মানে ভুলে যাওয়ার আগে আবার মনে করিয়ে দেওয়া।','নিজের ওপর বিশ্বাস রাখো। তুমি যতটা ভাবো তার চেয়ে বেশি পারো।','পড়ার সময় পুরো মন দাও, বিরতির সময় পুরো বিশ্রাম নাও।',
+ 'পরিকল্পনা ছাড়া পড়া, দিকহীন হাঁটার মতো।','আজ না পারলেও কাল আবার শুরু করো। থেমে যেও না।','তোমার সময়ই তোমার সবচেয়ে বড় সম্পদ। বুদ্ধি করে খরচ করো।',
+ 'একটু একটু করে জমানো জ্ঞানই একদিন বড় সাফল্য হয়ে ফেরত আসে।','প্রশ্ন করতে লজ্জা পেও না। না জানাটা লজ্জার নয়, না জানতে চাওয়াটাই লজ্জার।','মনোযোগ হলো সবচেয়ে দামি দক্ষতা। প্রতিদিন একটু একটু অনুশীলন করো।',
+ 'বন্ধুদের সাথে ভালো প্রতিযোগিতা সবাইকে এগিয়ে নেয়।','কাল সকালে উঠে আজকের নিজেকে ধন্যবাদ দিতে পারবে, যদি আজ পড়ো।','সফল মানুষেরা বেশি প্রতিভাবান নয়, বেশি নিয়মিত।','ধৈর্য ধরো। ফল আসবেই, শুধু পথে থাকো।',
+ 'আজ যে পরিশ্রম তুমি করছ, ভবিষ্যতের তুমি সেটা মনে রাখবে।','পরীক্ষা মানে নিজের শেখা যাচাই করার সুযোগ, ভয় পাওয়ার কিছু নয়।','জল খাও, ঘুমাও, পড়ো। এই তিনটিই তোমাকে সামনে নিয়ে যাবে।'
+];
+function quoteOfDay(){var d=dayKey(),n=0;for(var i=0;i<d.length;i++)n=(n*31+d.charCodeAt(i))%100003;return QUOTES[n%QUOTES.length]}
+
+// ---------- দৈনিক ছোট চ্যালেঞ্জ ----------
+function todaySess(){var t=dayKey();return D.sessions.filter(function(s){return s.day===t})}
+var CH_POOL=[
+ {id:'sess',ok:function(){return true},t:function(c){return bn(c.target)+'টি ফোকাস সেশন শেষ করো'},mk:function(r){return 2},cur:function(){return todaySess().filter(function(s){return s.sec>=600}).length},u:''},
+ {id:'cards',ok:function(){return D.cards.length>=3},t:function(c){return bn(c.target)+'টি ফ্ল্যাশকার্ড দেখো'},mk:function(){return Math.min(10,D.cards.length)},cur:function(){return (D.stat.cd||{})[dayKey()]||0},u:''},
+ {id:'mcq',ok:function(){return D.mcq.length>=3},t:function(c){return bn(c.target)+'টি MCQ-র উত্তর দাও'},mk:function(){return Math.min(10,D.mcq.length)},cur:function(){var t=dayKey(),n=0;D.mcqLog.forEach(function(l){if(l.day===t)n+=l.n||0});return n},u:''},
+ {id:'mist',ok:function(){return D.mistakes.filter(function(m){return !m.fixed}).length>0},t:function(c){return bn(c.target)+'টি ভুল ঠিক করে "এখন পারি" দাও'},mk:function(){return Math.min(3,D.mistakes.filter(function(m){return !m.fixed}).length)},cur:function(){var t=dayKey();return D.mistakes.filter(function(m){return m.fixedAt===t}).length},u:''},
+ {id:'chap',ok:function(){return D.chapters.some(function(c){return c.st<2})},t:function(){return 'একটি অধ্যায় শেষ করো'},mk:function(){return 1},cur:function(){var t=dayKey();return D.chapters.filter(function(c){return c.doneAt===t}).length},u:''},
+ {id:'subj',ok:function(){return D.subjects.length>=2},t:function(){return 'আজ দুটি আলাদা বিষয় পড়ো'},mk:function(){return 2},cur:function(){var m={};todaySess().forEach(function(s){m[s.sub]=1});return Object.keys(m).length},u:''},
+ {id:'rate',ok:function(){return true},t:function(){return 'একটি সেশনের মূল্যায়ন দাও'},mk:function(){return 1},cur:function(){return todaySess().filter(function(s){return s.rate}).length},u:''},
+ {id:'water',ok:function(){return true},t:function(c){return bn(c.target)+' গ্লাস পানি খাও'},mk:function(){return S().waterGoal},cur:function(){return (D.health[dayKey()]||{}).w||0},u:''},
+ {id:'sleep',ok:function(){return true},t:function(){return 'ঘুমের হিসাব লিখে রাখো'},mk:function(){return 1},cur:function(){return (D.health[dayKey()]||{}).s?1:0},u:''},
+ {id:'clean',ok:function(){return S().phoneFree},t:function(){return 'একটি সেশন একবারও অ্যাপ না ছেড়ে শেষ করো'},mk:function(){return 1},cur:function(){return todaySess().filter(function(s){return s.sec>=600&&s.leaves===0}).length},u:''}
+];
+function studyTarget(){var g=D.goal||240,m=Math.round(g/2/15)*15;return Math.max(30,Math.min(m,180))}
+function chalToday(){
+  var t=dayKey(),e=D.chal[t];
+  if(!e||!e.ids){
+    var rnd=seeded(t+':'+D.subjects.length),pool=CH_POOL.filter(function(c){return c.ok()}),pick=['study'];
+    while(pick.length<3&&pool.length){var i=Math.floor(rnd()*pool.length);pick.push(pool[i].id);pool.splice(i,1)}
+    e=D.chal[t]={ids:pick,done:[],tg:{}};
+    pick.forEach(function(id){if(id==='study')e.tg[id]=studyTarget();else{var c=CH_POOL.filter(function(x){return x.id===id})[0];e.tg[id]=c.mk()}});
+  }
+  return e.ids.map(function(id){
+    var tg=e.tg[id],cur,title;
+    if(id==='study'){cur=Math.floor(secOfDay(t)/60);title='আজ '+bn(tg)+' মিনিট পড়ো'}
+    else{var c=CH_POOL.filter(function(x){return x.id===id})[0];cur=c.cur();title=c.t({target:tg})}
+    return {id:id,title:title,target:tg,cur:cur,done:cur>=tg||e.done.indexOf(id)>=0};
+  });
+}
+var chalTimer=null;
+function chalSync(silent){
+  if(S().chalOn===false)return;
+  var t=dayKey(),L=chalToday(),e=D.chal[t],ch=false,fin=[];
+  L.forEach(function(c){if(c.done&&e.done.indexOf(c.id)<0){e.done.push(c.id);fin.push(c);ch=true}});
+  var all=L.every(function(c){return c.done});
+  if(all&&!e.all){e.all=true;ch=true}
+  if(ch){
+    var keys=Object.keys(D.chal).sort();if(keys.length>130)keys.slice(0,keys.length-120).forEach(function(k){delete D.chal[k]});
+    _save3();
+    if(!silent&&fin.length){toast(e.all?'আজকের সব চ্যালেঞ্জ শেষ! +'+bn(10*fin.length+20)+' XP':'চ্যালেঞ্জ পূর্ণ: '+fin[0].title+' (+১০ XP)');renderMore();if($('pgChal')&&$('pgChal').classList.contains('on'))renderChal()}
+  }
+}
+var _save3=save;
+save=function(){_save3();clearTimeout(chalTimer);chalTimer=setTimeout(function(){try{chalSync(false)}catch(e){}},700)};
+function chalXp(){var x=0;Object.keys(D.chal).forEach(function(k){var e=D.chal[k];x+=10*(e.done||[]).length+(e.all?20:0)});return x}
+function chalLevel(xp){var l=Math.floor(Math.sqrt(xp/30))+1;return {l:l,from:30*(l-1)*(l-1),to:30*l*l}}
+function chalStreak(){var d=dayKey(),n=0;if(!(D.chal[d]&&D.chal[d].all))d=addDays(d,-1);while(D.chal[d]&&D.chal[d].all){n++;d=addDays(d,-1)}return n}
+function renderChal(){
+  var b=pb('pgChal');chalToday();var L=chalToday(),xp=chalXp(),lv=chalLevel(xp),st=chalStreak(),dn=L.filter(function(c){return c.done}).length;
+  var h='<div class="card chhero"><div class="chr">'+ring3(dn,L.length)+'</div><div><b style="font-size:19px">আজ '+bn(dn)+'/'+bn(L.length)+' চ্যালেঞ্জ শেষ</b><div class="mute">'+(dn===L.length?'দারুণ! আজকের সব শেষ। কাল নতুন চ্যালেঞ্জ আসবে।':'ছোট ছোট কাজ, বড় অভ্যাস')+'</div></div></div>';
+  h+=L.map(function(c){var p=pct(Math.min(c.cur,c.target),c.target);return '<div class="card chc'+(c.done?' ok':'')+'"><div class="sbh"><span><b>'+c.title+'</b></span><span class="chk">'+(c.done?'✓':'')+'</span></div>'+bar(p,c.done?'g':'')+'<div class="mute">'+bn(Math.min(c.cur,c.target))+' / '+bn(c.target)+'</div></div>'}).join('');
+  var days='';for(var i=6;i>=0;i--){var k=addDays(dayKey(),i*-1),e=D.chal[k],n=e?(e.done||[]).length:0;days+='<div class="cdot'+(e&&e.all?' all':n?' some':'')+(k===dayKey()?' td':'')+'"><i></i><span>'+dname(k)+'</span></div>'}
+  h+='<div class="card"><h2>স্তর ও XP</h2><div class="kp"><div><b>স্তর '+bn(lv.l)+'</b><span>মোট '+bn(xp)+' XP</span></div><div><b>'+bn(st)+' দিন</b><span>টানা সব চ্যালেঞ্জ শেষের ধারা</span></div></div><div style="margin-top:10px" class="mute">পরের স্তরে যেতে আরও '+bn(lv.to-xp)+' XP বাকি</div>'+bar(pct(xp-lv.from,lv.to-lv.from))+'</div>';
+  h+='<div class="card"><h2>গত ৭ দিন</h2><div class="cdots">'+days+'</div><div class="mute" style="margin-top:8px">প্রতিটি চ্যালেঞ্জ ১০ XP। তিনটিই শেষ করলে আরও ২০ XP।</div></div>';
+  b.innerHTML=h;
+}
+function ring3(a,n){var p=n?a/n:0,c=2*Math.PI*26;return '<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--acc2)" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+(c*p).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">'+bn(a)+'</text></svg>'}
+PAGE_R.pgChal=renderChal;
+// কার্ড, অধ্যায় ও ভুল খাতার কাজ গুনে রাখা
+var _rateCard3=rateCard;
+rateCard=function(ok){var k=dayKey();D.stat.cd=D.stat.cd||{};D.stat.cd[k]=(D.stat.cd[k]||0)+1;var ks=Object.keys(D.stat.cd);if(ks.length>20)ks.sort().slice(0,ks.length-14).forEach(function(x){delete D.stat.cd[x]});_rateCard3(ok)};
+var _cycleCh3=cycleCh;
+cycleCh=function(id){_cycleCh3(id);var c=chapById(id);if(c){if(c.st===2)c.doneAt=dayKey();else delete c.doneAt}};
+var _fixMist3=fixMist;
+fixMist=function(id){_fixMist3(id);var m=D.mistakes.filter(function(x){return x.id===id})[0];if(m){if(m.fixed)m.fixedAt=dayKey();else delete m.fixedAt}};
+
+// ---------- পরীক্ষার আগের রিভিশন মোড ----------
+function revExams(){return D.exams.filter(function(e){var n=daysLeft(e.date);return n>=0&&n<=14}).sort(function(a,b){return a.date<b.date?-1:1})}
+function revActive(){return revExams().filter(function(e){return daysLeft(e.date)<=7})}
+function readiness(sub){
+  var ch=D.chapters.filter(function(c){return c.sub===sub}),ms=D.mistakes.filter(function(m){return m.sub===sub}),rt=avgRating(sub,30),parts=[];
+  if(ch.length)parts.push([60,pct(ch.filter(function(c){return c.st===2}).length,ch.length)]);
+  if(ms.length)parts.push([25,pct(ms.filter(function(m){return m.fixed}).length,ms.length)]);
+  if(rt&&rt.n>=2)parts.push([15,Math.round(rt.avg/5*100)]);
+  if(!parts.length)return null;
+  var w=0,s=0;parts.forEach(function(p){w+=p[0];s+=p[0]*p[1]});return Math.round(s/w);
+}
+function rvRow(ok,txt,btn){return '<div class="rvr'+(ok?' ok':'')+'"><span class="rvc">'+(ok?'✓':'•')+'</span><span class="rvt">'+txt+'</span>'+(btn||'')+'</div>'}
+function renderRevMode(){
+  var b=pb('pgRevM'),L=revExams(),h='';
+  if(!L.length){
+    var nx=D.exams.filter(function(e){return daysLeft(e.date)>14}).sort(function(a,c){return a.date<c.date?-1:1})[0];
+    h='<div class="card"><h2>রিভিশন মোড</h2><div class="mute">পরীক্ষার ৭ দিন আগে থেকে এখানে শুধু ওই পরীক্ষার দরকারি সবকিছু এক জায়গায় দেখাবে: বাকি অধ্যায়, কার্ড, ভুল খাতা, MCQ ও আজকের লক্ষ্য।</div>'+
+     (nx?'<div class="pill" style="margin-top:10px;display:inline-block">পরের পরীক্ষা: '+eu(nx.name)+', '+bn(daysLeft(nx.date))+' দিন পরে</div>':'<div class="mute" style="margin-top:10px">এখনো কোনো পরীক্ষা যোগ করা হয়নি। "পরীক্ষা" ট্যাবে যোগ করুন।</div>')+'</div>';
+    b.innerHTML=h;return;
+  }
+  var rv=revLists().due;
+  L.forEach(function(e){
+    var n=daysLeft(e.date),on=n<=7,sub=e.sub,rd=readiness(sub);
+    var rem=D.chapters.filter(function(c){return c.sub===sub&&c.st<2}).sort(function(a,c){return (c.hard?1:0)-(a.hard?1:0)});
+    var cd=cardsDue(sub).length,mo=D.mistakes.filter(function(m){return m.sub===sub&&!m.fixed}).length,mq=D.mcq.filter(function(q){return q.sub===sub}).length,rvn=rv.filter(function(o){return o.r.sub===sub}).length;
+    var perDay=n>=2?Math.ceil(rem.length/(n-1)):rem.length,today=sumSec(function(s){return s.sub===sub&&s.day===dayKey()});
+    h+='<div class="card rvm'+(on?' on':'')+'"><div class="sbh"><div><b style="font-size:18px">'+eu(e.name)+'</b><div class="mute">'+eu(subName(sub))+', '+bn(e.date)+'</div></div>'+
+      '<div class="rvd"><b>'+bn(n)+'</b><span>'+(n===0?'আজ পরীক্ষা':'দিন বাকি')+'</span></div></div>'+
+      '<div class="pill'+(on?' warn':'')+'" style="display:inline-block;margin:6px 0">'+(on?'রিভিশন মোড চালু':'রিভিশন মোড শুরু হবে '+bn(n-7)+' দিন পরে')+'</div>';
+    if(rd!==null)h+='<div class="sbh"><span class="mute">প্রস্তুতি</span><b>'+bn(rd)+'%</b></div>'+bar(rd,rd>=70?'g':'')+'<div class="mute" style="margin-bottom:6px">অধ্যায়, ভুল খাতা ও মূল্যায়ন মিলিয়ে হিসাব</div>';
+    else h+='<div class="mute" style="margin-bottom:6px">প্রস্তুতির শতকরা হিসাব দেখতে সিলেবাসে অধ্যায় যোগ করুন।</div>';
+    if(n===0){h+=rvRow(false,'আজ নতুন কিছু না পড়ে ভুল খাতা আর কার্ড একবার দেখে নাও। শান্ত থাকো।')}
+    else{
+      h+=rvRow(!rem.length,rem.length?'বাকি অধ্যায় '+bn(rem.length)+'টি, আজ লক্ষ্য '+bn(perDay)+'টি'+(n>=2?' (শেষ দিনটা রিভিশনের জন্য রাখা)':''):'সব অধ্যায় শেষ',rem.length?'<button class="small" onclick="goStudy(\''+sub+'\')">পড়ুন</button>':'');
+      rem.slice(0,4).forEach(function(c){h+='<div class="rvs">'+(c.hard?'★ ':'')+eu(c.name)+'</div>'});
+      if(rem.length>4)h+='<div class="rvs mute">আরও '+bn(rem.length-4)+'টি</div>';
+      h+=rvRow(!cd,cd?bn(cd)+'টি ফ্ল্যাশকার্ড দেখার বাকি':'ফ্ল্যাশকার্ড বাকি নেই',cd?'<button class="small plain" style="width:auto" onclick="openPage(\'pgCards\')">কার্ড</button>':'');
+      h+=rvRow(!mo,mo?bn(mo)+'টি ভুল আবার দেখো':'ভুল খাতায় বাকি নেই',mo?'<button class="small plain" style="width:auto" onclick="openPage(\'pgMist\')">খাতা</button>':'');
+      h+=rvRow(!rvn,rvn?bn(rvn)+'টি রিভিশন আজ করার কথা':'আজকের রিভিশন শেষ');
+      if(mq)h+=rvRow(false,bn(mq)+'টি MCQ প্রশ্ন আছে, নিজেকে পরীক্ষা করো','<button class="small plain" style="width:auto" onclick="openPage(\'pgMcq\')">MCQ</button>');
+    }
+    h+='<div class="mute" style="margin-top:8px">এই বিষয়ে আজ পড়া হয়েছে: <b>'+fmt(today)+'</b></div>';
+    if(n<=3&&n>0)h+='<div class="rvtip">পরীক্ষার আগের কয়েক দিন নতুন বড় কিছু না ধরে আগের পড়া ঝালিয়ে নাও। রাতে ভালো করে ঘুমাও।</div>';
+    h+='</div>';
+  });
+  b.innerHTML=h;
+}
+PAGE_R.pgRevM=renderRevMode;
+
+// ---------- মডেল টেস্টের নম্বর বিশ্লেষণ ----------
+var scSub='';
+function scoreRows(){
+  return D.exams.filter(function(e){return e.got!=null&&e.total>0}).map(function(e){
+    var pre=sumSec(function(s){return s.sub===e.sub&&s.day>=addDays(e.date,-14)&&s.day<e.date});
+    return {e:e,p:Math.round(e.got/e.total*100),pre:pre};
+  }).sort(function(a,b){return a.e.date<b.e.date?-1:a.e.date>b.e.date?1:0});
+}
+function avgP(a){return a.length?a.reduce(function(s,x){return s+x.p},0)/a.length:0}
+function corr(xs,ys){
+  var n=xs.length,mx=xs.reduce(function(a,b){return a+b},0)/n,my=ys.reduce(function(a,b){return a+b},0)/n,sxy=0,sxx=0,syy=0;
+  for(var i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)*(xs[i]-mx);syy+=(ys[i]-my)*(ys[i]-my)}
+  return sxx&&syy?sxy/Math.sqrt(sxx*syy):0;
+}
+function scoreChart(rows){
+  var W=320,H=150,px=26,py=14,n=rows.length;
+  if(n<2)return '<div class="mute">লাইন গ্রাফ দেখতে অন্তত দুটি ফলাফল লাগবে।</div>';
+  var X=function(i){return px+(W-px-8)*i/(n-1)},Y=function(p){return py+(H-py-22)*(1-p/100)};
+  var g='';[0,25,50,75,100].forEach(function(v){g+='<line x1="'+px+'" x2="'+(W-8)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(px-4)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="9" fill="var(--mute)">'+bn(v)+'</text>'});
+  var pts=rows.map(function(r,i){return X(i).toFixed(1)+','+Y(r.p).toFixed(1)}).join(' ');
+  var dots=rows.map(function(r,i){return '<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(r.p).toFixed(1)+'" r="4" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"/>'+(n<=10?'<text x="'+X(i).toFixed(1)+'" y="'+(Y(r.p)-8).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">'+bn(r.p)+'</text>':'')}).join('');
+  var lab='<text x="'+px+'" y="'+(H-4)+'" font-size="9" fill="var(--mute)">'+bn(rows[0].e.date.slice(5))+'</text><text x="'+(W-8)+'" y="'+(H-4)+'" text-anchor="end" font-size="9" fill="var(--mute)">'+bn(rows[n-1].e.date.slice(5))+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="নম্বরের লাইন গ্রাফ">'+g+'<polyline points="'+pts+'" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+dots+lab+'</svg>';
+}
+function renderScore(){
+  var b=pb('pgScore'),all=scoreRows(),h='';
+  h+='<button style="width:100%;margin-bottom:10px" onclick="openScoreAdd()">+ নতুন ফলাফল যোগ করুন</button>';
+  if(!all.length){b.innerHTML=h+'<div class="card"><div class="mute">এখনো কোনো ফলাফল নেই। মডেল টেস্ট বা পরীক্ষার নম্বর যোগ করলে এখানে গ্রাফ, দুর্বল বিষয় ও উন্নতির হিসাব দেখাবে।</div></div>';return}
+  var subs={};all.forEach(function(r){(subs[r.e.sub]=subs[r.e.sub]||[]).push(r)});
+  if(scSub&&!subs[scSub])scSub='';
+  var rows=scSub?subs[scSub]:all,avg=Math.round(avgP(rows)),last=rows[rows.length-1].p;
+  h+='<div class="card"><div class="chips"><button class="chip'+(!scSub?' on':'')+'" onclick="scPick(\'\')">সব বিষয়</button>'+Object.keys(subs).map(function(k){return '<button class="chip'+(scSub===k?' on':'')+'" onclick="scPick(\''+k+'\')">'+eu(subName(k))+'</button>'}).join('')+'</div>'+scoreChart(rows)+'</div>';
+  var tr='';
+  if(rows.length>=4){var k=Math.min(3,Math.floor(rows.length/2)),a=avgP(rows.slice(-k)),p=avgP(rows.slice(-2*k,-k)),d=Math.round(a-p);tr=d>0?'▲ '+bn(d)+'% বেড়েছে':d<0?'▼ '+bn(-d)+'% কমেছে':'অপরিবর্তিত'}
+  h+='<div class="card"><div class="kp"><div><b>'+bn(avg)+'%</b><span>গড় নম্বর</span></div><div><b>'+bn(last)+'%</b><span>সবশেষ ফলাফল</span></div><div><b>'+bn(Math.max.apply(null,rows.map(function(r){return r.p})))+'%</b><span>সবচেয়ে ভালো</span></div><div><b>'+bn(rows.length)+'টি</b><span>মোট পরীক্ষা</span></div></div>'+(tr?'<div class="mute" style="margin-top:8px">গত '+bn(Math.min(3,Math.floor(rows.length/2)))+'টির গড় আগের '+bn(Math.min(3,Math.floor(rows.length/2)))+'টির তুলনায়: <b>'+tr+'</b></div>':'')+'</div>';
+  var sk=Object.keys(subs).map(function(k){var l=subs[k];return {id:k,avg:Math.round(avgP(l)),n:l.length,tr:l.length>=2?l[l.length-1].p-l[0].p:0}}).sort(function(x,y){return x.avg-y.avg});
+  h+='<div class="card"><h2>বিষয় অনুযায়ী গড়</h2>'+sk.map(function(x){return '<div class="sb"><div class="sbh"><span>'+eu(subName(x.id))+'</span><span class="mute">'+bn(x.avg)+'% ('+bn(x.n)+'টি)'+(x.n>=2?(x.tr>0?' ▲':x.tr<0?' ▼':''):'')+'</span></div>'+bar(x.avg,x.avg>=70?'g':x.avg<50?'w':'')+'</div>'}).join('')+
+   (sk.length>=2?'<div class="mute" style="margin-top:6px">সবচেয়ে দুর্বল: <b>'+eu(subName(sk[0].id))+'</b> ('+bn(sk[0].avg)+'%), সবচেয়ে ভালো: <b>'+eu(subName(sk[sk.length-1].id))+'</b> ('+bn(sk[sk.length-1].avg)+'%)</div>':'')+'</div>';
+  // পড়া আর নম্বরের সম্পর্ক
+  var cr=all.filter(function(r){return r.pre>0}),ins='';
+  if(cr.length>=4){var r=corr(cr.map(function(x){return x.pre}),cr.map(function(x){return x.p}));
+    ins=r>0.4?'তোমার হিসাবে পরীক্ষার আগের ১৪ দিনে যত বেশি পড়েছ, নম্বরও তত বেশি পেয়েছ। পরীক্ষার আগে সময় বাড়ালে কাজ হচ্ছে।':r<-0.4?'শুধু বেশি সময় পড়লেই নম্বর বাড়ছে না। সময়ের সাথে কার্ড, MCQ আর ভুল খাতা ধরে অনুশীলন বাড়িয়ে দেখো।':'পড়ার সময় আর নম্বরের মধ্যে স্পষ্ট মিল পাওয়া যায়নি। কত ঘণ্টা নয়, কীভাবে পড়ছ সেটাও দেখো।'}
+  else ins='পরীক্ষার আগের পড়ার সাথে নম্বরের সম্পর্ক বোঝার জন্য অন্তত ৪টি ফলাফলে ওই বিষয়ে আগের ১৪ দিনের পড়ার তথ্য লাগবে।';
+  h+='<div class="card"><h2>পড়া আর নম্বর</h2><div class="mute">'+ins+'</div></div>';
+  h+='<div class="card"><h2>সব ফলাফল</h2>'+all.slice().reverse().map(function(r){return '<div class="item"><div style="min-width:0"><b>'+eu(r.e.name)+'</b><div class="mute">'+eu(subName(r.e.sub))+', '+bn(r.e.date)+(r.pre?', আগের ১৪ দিনে পড়া '+fmt(r.pre):'')+'</div></div><span class="pill">'+bn(r.e.got)+'/'+bn(r.e.total)+' ('+bn(r.p)+'%)</span></div>'}).join('')+'</div>';
+  b.innerHTML=h;
+}
+function scPick(k){scSub=k;renderScore()}
+function openScoreAdd(){
+  openSheet('<h2>নতুন ফলাফল</h2><label class="mute" for="scN">পরীক্ষার নাম</label><input id="scN" value="মডেল টেস্ট" maxlength="60">'+
+   '<label class="mute" for="scS">বিষয়</label><select id="scS">'+subOpts('')+'</select>'+
+   '<label class="mute" for="scD">তারিখ</label><input type="date" id="scD" value="'+dayKey()+'" max="'+dayKey()+'">'+
+   '<div class="res"><input id="scG" type="number" min="0" step="any" inputmode="decimal" placeholder="পেয়েছি" aria-label="পাওয়া নম্বর"><span>/</span><input id="scT" type="number" min="1" step="any" inputmode="decimal" value="100" aria-label="মোট নম্বর"></div>'+
+   '<div class="row" style="gap:8px;margin-top:10px"><button class="plain" onclick="closeSheet()">বাতিল</button><button onclick="saveScoreAdd()">সেভ করুন</button></div>');
+}
+function saveScoreAdd(){
+  var n=$('scN').value.trim(),s=$('scS').value,d=$('scD').value,g=parseFloat($('scG').value),t=parseFloat($('scT').value);
+  if(!n||!d){alert('পরীক্ষার নাম ও তারিখ দিন');return}
+  if(!s){alert('আগে "বিষয়" ট্যাবে একটি বিষয় যোগ করুন');return}
+  if(!(g>=0)||!(t>0)||g>t){alert('পাওয়া নম্বর ও মোট নম্বর ঠিকমতো দিন (পাওয়া নম্বর মোটের বেশি হবে না)');return}
+  D.exams.push({id:uid(),name:n,sub:s,date:d,got:g,total:t});save();closeSheet();render();renderScore();renderMore();toast('ফলাফল যোগ হয়েছে');
+}
+PAGE_R.pgScore=renderScore;
+
+// ---------- পড়ার অভ্যাস ধরে দেওয়া ----------
+var PARTS=[{n:'ভোর',a:4,b:7},{n:'সকাল',a:7,b:12},{n:'দুপুর',a:12,b:15},{n:'বিকাল',a:15,b:18},{n:'সন্ধ্যা',a:18,b:21},{n:'রাত',a:21,b:28}];
+function partOf(h){var x=h<4?h+24:h;for(var i=0;i<PARTS.length;i++)if(x>=PARTS[i].a&&x<PARTS[i].b)return i;return 5}
+function habitStats(){
+  var tot=dayTotals(),t=dayKey(),wd=[0,0,0,0,0,0,0],wn=[0,0,0,0,0,0,0],act30=0,i;
+  for(i=0;i<56;i++){var k=addDays(t,-i),w=new Date(k+'T00:00:00').getDay();wd[w]+=tot[k]||0;wn[w]++;if(i<30&&(tot[k]||0)>=MINSTREAK)act30++}
+  var wavg=wd.map(function(v,j){return wn[j]?v/wn[j]:0});
+  var ps=[0,0,0,0,0,0],pn=0;D.sessions.forEach(function(s){if(typeof s.h==='number'&&s.day>=addDays(t,-90)){ps[partOf(s.h)]+=s.sec;pn++}});
+  var recent=D.sessions.filter(function(s){return s.day>=addDays(t,-30)}),avgLen=recent.length?recent.reduce(function(a,s){return a+s.sec},0)/recent.length:0;
+  var w1=0,w0=0;for(i=0;i<7;i++){w1+=tot[addDays(t,-i)]||0;w0+=tot[addDays(t,-7-i)]||0}
+  var bySub={},all=0;recent.forEach(function(s){bySub[s.sub]=(bySub[s.sub]||0)+s.sec;all+=s.sec});
+  var topSub=Object.keys(bySub).sort(function(a,b){return bySub[b]-bySub[a]})[0];
+  return {wavg:wavg,act30:act30,ps:ps,pn:pn,avgLen:avgLen,w1:w1,w0:w0,topSub:topSub,topShare:all?bySub[topSub]/all:0,subCount:Object.keys(bySub).length,n30:recent.length,total:Object.keys(tot).length};
+}
+function habitTips(H){
+  var tips=[],W=WDN(),mx=Math.max.apply(null,H.wavg),mi=H.wavg.indexOf(mx),mn=Math.min.apply(null,H.wavg),ni=H.wavg.indexOf(mn);
+  if(H.total<5)return ['আরও কয়েকদিন পড়লে এখানে তোমার পড়ার ধরন, ভালো সময় ও পরামর্শ দেখা যাবে। নিয়মিত টাইমার চালিয়ে যাও।'];
+  if(H.act30>=24)tips.push('গত ৩০ দিনের '+bn(H.act30)+' দিন তুমি পড়েছ। এই নিয়মিততাই তোমার সবচেয়ে বড় শক্তি।');
+  else if(H.act30>=12)tips.push('গত ৩০ দিনে '+bn(H.act30)+' দিন পড়েছ। মাঝে মাঝে ফাঁক পড়ছে। যেদিন সময় কম, অন্তত ১৫ মিনিট পড়ে স্ট্রিক ধরে রাখো।');
+  else tips.push('গত ৩০ দিনে মাত্র '+bn(H.act30)+' দিন পড়া হয়েছে। আগে নিয়মিত হও: প্রতিদিন একই সময়ে ২০ মিনিট দিয়ে শুরু করো।');
+  if(mx>0&&mi!==ni&&mn<mx*0.4)tips.push('তুমি সবচেয়ে বেশি পড়ো '+W[mi]+' (গড়ে '+fmt(Math.round(mx))+'), আর সবচেয়ে কম '+W[ni]+' (গড়ে '+fmt(Math.round(mn))+')। '+W[ni]+' ছোট একটি লক্ষ্য রাখলে ধারাবাহিকতা আসবে।');
+  else if(mx>0)tips.push('তোমার সেরা দিন '+W[mi]+', গড়ে '+fmt(Math.round(mx))+'। ওই দিন কঠিন বিষয় রাখতে পারো।');
+  if(H.n30>=3){
+    if(H.avgLen<20*60)tips.push('গড় সেশন মাত্র '+fmt(Math.round(H.avgLen))+'। ২৫ মিনিটের পোমোডোরো মোড চেষ্টা করো, মনোযোগ বাড়বে।');
+    else if(H.avgLen>100*60)tips.push('গড় সেশন '+fmt(Math.round(H.avgLen))+', বেশ লম্বা। মাঝে ৫–১০ মিনিট বিরতি নিলে মনে থাকবে বেশি।');
+    else tips.push('গড় সেশন '+fmt(Math.round(H.avgLen))+', এটি পড়ার জন্য ভালো দৈর্ঘ্য।');
+  }
+  if(H.pn>=5){var bi=H.ps.indexOf(Math.max.apply(null,H.ps));tips.push('তুমি সবচেয়ে বেশি পড়ো '+PARTS[bi].n+'য়। কঠিন বিষয় ওই সময়ে রাখলে ভালো ফল পাবে।'+(bi===5&&H.ps[5]>0.45*H.ps.reduce(function(a,b){return a+b},0)?' তবে রাত জাগলে ঘুম কমে যায়, ঘুমের লক্ষ্যও খেয়াল রেখো।':''))}
+  if(H.w0>0){var d=Math.round((H.w1-H.w0)/H.w0*100);tips.push(d>=0?'এই সপ্তাহে গত সপ্তাহের চেয়ে '+bn(d)+'% বেশি পড়েছ।':'এই সপ্তাহে গত সপ্তাহের চেয়ে '+bn(-d)+'% কম পড়েছ।')}
+  if(H.subCount>=3&&H.topShare>0.6)tips.push('গত ৩০ দিনের '+bn(Math.round(H.topShare*100))+'% সময় গেছে '+subName(H.topSub)+'-এ। অন্য বিষয়গুলোকেও সময় দাও।');
+  return tips;
+}
+function renderHabit(){
+  var b=pb('pgHabit'),H=habitStats(),W=WDN(),mx=Math.max.apply(null,H.wavg.concat([1])),h='';
+  h+='<div class="card"><h2>তোমার জন্য পরামর্শ</h2>'+habitTips(H).map(function(x){return '<div class="tip">'+x+'</div>'}).join('')+'</div>';
+  h+='<div class="card"><h2>সপ্তাহের কোন দিন কেমন</h2><div class="mute">গত ৮ সপ্তাহের গড়</div><div class="wk7">'+[6,0,1,2,3,4,5].map(function(i){var v=H.wavg[i];return '<div class="wc"><span class="wv">'+(v?bn(+(v/3600).toFixed(1)):'')+'</span><div class="wbw"><i style="height:'+Math.round(v/mx*100)+'%"></i></div><span class="wd">'+W[i].slice(0,LANG()==='en'?3:2)+'</span></div>'}).join('')+'</div><div class="mute">ঘণ্টায় হিসাব</div></div>';
+  var pm=Math.max.apply(null,H.ps.concat([1]));
+  h+='<div class="card"><h2>দিনের কোন সময়ে পড়ো</h2>'+(H.pn>=3?'<div class="wk7">'+H.ps.map(function(v,i){return '<div class="wc"><span class="wv">'+(v?bn(Math.round(v/60)):'')+'</span><div class="wbw"><i style="height:'+Math.round(v/pm*100)+'%"></i></div><span class="wd">'+PARTS[i].n+'</span></div>'}).join('')+'</div><div class="mute">মিনিটে হিসাব, গত ৯০ দিন</div>':'<div class="mute">এখন থেকে টাইমারে পড়লে কোন সময়ে পড়ো তা জমতে থাকবে। কয়েক দিন পর এখানে দেখা যাবে।</div>')+'</div>';
+  h+='<div class="card"><div class="kp"><div><b>'+bn(H.act30)+'/৩০</b><span>গত ৩০ দিনে পড়ার দিন</span></div><div><b>'+(H.n30?fmt(Math.round(H.avgLen)):'০')+'</b><span>গড় সেশন</span></div></div></div>';
+  b.innerHTML=h;
+}
+PAGE_R.pgHabit=renderHabit;
+
+// ---------- কঠিন অধ্যায় চিহ্নিত করা ----------
+function toggleHard(id){var c=chapById(id);if(!c)return;if(c.hard)delete c.hard;else c.hard=true;save();renderSyl();renderMore()}
+var _renderSyl3=renderSyl;
+renderSyl=function(){_renderSyl3();decorateSyl()};
+function decorateSyl(){
+  var l=$('sylList');if(!l)return;
+  l.querySelectorAll('.ch').forEach(function(row){
+    var sb=row.querySelector('.stb');if(!sb)return;
+    var m=/cycleCh\('([^']+)'/.exec(sb.getAttribute('onclick')||'');if(!m)return;
+    var c=chapById(m[1]),on=!!(c&&c.hard),b=document.createElement('button');
+    b.className='hardb'+(on?' on':'');b.type='button';b.textContent=on?'★':'☆';
+    b.setAttribute('aria-label','কঠিন চিহ্নিত করুন');b.setAttribute('aria-pressed',on?'true':'false');b.title='কঠিন চিহ্নিত করুন';
+    b.setAttribute('onclick',"toggleHard('"+m[1]+"')");
+    var g=row.querySelector('.ghost');if(g)row.insertBefore(b,g);else row.appendChild(b);
+  });
+}
+function hardCount(){return D.chapters.filter(function(c){return c.hard&&c.st<2}).length}
+
+// ---------- ফোন-মুক্ত পড়ার মোড ----------
+var pfAway=0,pfLeaves=0,pfLeaveAt=0,pfWL=null;
+function pfPhaseFocus(){var i=tinfo();return !!i&&i.phase!=='break'}
+function pfVis(){
+  if(!D.timer)return;
+  if(document.visibilityState==='hidden'){if(!pfLeaveAt)pfLeaveAt=Date.now();return}
+  pfLock();
+  if(!pfLeaveAt)return;
+  var away=Math.round((Date.now()-pfLeaveAt)/1000);pfLeaveAt=0;
+  if(S().phoneFree&&pfPhaseFocus()&&away>=10){
+    pfAway+=away;pfLeaves++;D.timer.away=pfAway;D.timer.leaves=pfLeaves;save();
+    try{if(S().vibrate&&navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
+    toast('তুমি '+(away>=60?bn(Math.round(away/60))+' মিনিট':bn(away)+' সেকেন্ড')+' অ্যাপের বাইরে ছিলে। আবার মন দাও!');
+  }
+}
+function pfLock(){
+  try{
+    if(!S().keepAwake||!D.timer||!('wakeLock' in navigator)||pfWL)return;
+    navigator.wakeLock.request('screen').then(function(l){pfWL=l;l.addEventListener('release',function(){pfWL=null})}).catch(function(){});
+  }catch(e){}
+}
+function pfUnlock(){try{if(pfWL){pfWL.release();pfWL=null}}catch(e){}}
+function focusScore(s){if(s.leaves===undefined)return null;return Math.max(0,100-Math.min(100,s.leaves*8+Math.round((s.away||0)/Math.max(1,s.sec)*100)))}
+document.addEventListener('visibilitychange',pfVis);
+var _onSessionStart3=onSessionStart;
+onSessionStart=function(){pfAway=0;pfLeaves=0;pfLeaveAt=0;pfLock();_onSessionStart3();roomBeat()};
+var _onSessionEnd3=onSessionEnd;
+onSessionEnd=function(rs){
+  pfUnlock();
+  if(rs){
+    var pf=S().phoneFree;
+    if(pf){rs.leaves=pfLeaves;rs.away=Math.round(pfAway);save();
+      var sc=focusScore(rs);
+      if(rs.sec>=300)setTimeout(function(){toast(pfLeaves===0?'দারুণ! একবারও অ্যাপ ছেড়ে যাওনি। ফোকাস ১০০%':'ফোকাস স্কোর '+bn(sc)+'% ('+bn(pfLeaves)+' বার অ্যাপের বাইরে গিয়েছিলে)')},300)}
+    if(rs.h===undefined){rs.h=new Date(Date.now()-rs.sec*1000).getHours();save()}
+  }
+  pfAway=0;pfLeaves=0;pfLeaveAt=0;
+  _onSessionEnd3(rs);roomBeat();
+};
+function pfRestore(){if(D.timer){pfAway=D.timer.away||0;pfLeaves=D.timer.leaves||0;pfLock()}}
+function renderPhone(){
+  var b=pb('pgPhone'),s=S(),tr=D.sessions.filter(function(x){return x.leaves!==undefined&&x.day>=addDays(dayKey(),-30)}),
+      clean=tr.filter(function(x){return x.leaves===0}).length,away=tr.reduce(function(a,x){return a+(x.away||0)},0),
+      sc=tr.length?Math.round(tr.reduce(function(a,x){return a+focusScore(x)},0)/tr.length):0,run=0;
+  for(var i=tr.length-1;i>=0;i--){if(tr[i].leaves===0)run++;else break}
+  var h='<div class="card"><label class="swrow"><span class="l"><b>ফোন-মুক্ত মোড</b><div class="mute">টাইমার চলার সময় তুমি অ্যাপ ছেড়ে অন্য কিছুতে গেলে সেটা গোনা হবে</div></span><span class="sw"><input type="checkbox" '+(s.phoneFree?'checked':'')+' onchange="setS(\'phoneFree\',this.checked);renderPhone();renderMore()"><i></i></span></label>'+
+   '<label class="swrow"><span class="l">পড়ার সময় স্ক্রিন জাগিয়ে রাখো<div class="mute">স্ক্রিন বন্ধ হয়ে গেলে যেন ফোকাস না ভাঙে। ব্যাটারি একটু বেশি খরচ হবে।</div></span><span class="sw"><input type="checkbox" '+(s.keepAwake?'checked':'')+' onchange="setS(\'keepAwake\',this.checked);if(this.checked)pfLock();else pfUnlock()"><i></i></span></label></div>';
+  h+='<div class="card"><h2>গত ৩০ দিন</h2>'+(tr.length?'<div class="kp"><div><b>'+bn(sc)+'%</b><span>গড় ফোকাস স্কোর</span></div><div><b>'+bn(clean)+'/'+bn(tr.length)+'</b><span>একবারও না ছেড়ে শেষ করা সেশন</span></div><div><b>'+bn(run)+'</b><span>টানা পরিষ্কার সেশন</span></div><div><b>'+fmt(away)+'</b><span>অ্যাপের বাইরে কাটানো সময়</span></div></div>':'<div class="mute">'+(s.phoneFree?'এখন থেকে টাইমারে পড়লে এখানে হিসাব জমবে।':'মোডটি চালু করলে প্রতিটি সেশনের ফোকাস স্কোর এখানে দেখা যাবে।')+'</div>')+'</div>';
+  if(tr.length)h+='<div class="card"><h2>সাম্প্রতিক সেশন</h2>'+tr.slice(-8).reverse().map(function(x){var f=focusScore(x);return '<div class="item"><div><b>'+eu(subName(x.sub))+'</b><div class="mute">'+bn(x.day)+', '+fmt(x.sec)+'</div></div><span class="pill'+(f<70?' warn':'')+'">'+bn(f)+'%</span></div>'}).join('')+'</div>';
+  h+='<div class="card"><h2>জেনে রাখো</h2><div class="mute">ওয়েব অ্যাপ ফোনের অন্য অ্যাপ বন্ধ করতে পারে না। এটি শুধু বুঝতে পারে তুমি কখন অ্যাপ ছেড়ে গেছ। সবচেয়ে ভালো ফল পেতে পড়ার সময় ফোনের "বিরক্ত করবেন না" (Do Not Disturb) চালু রাখো আর ফোন দূরে রাখো।</div></div>';
+  b.innerHTML=h;
+}
+PAGE_R.pgPhone=renderPhone;
+
+// ---------- লক্ষ্য ও প্রেরণা ----------
+function dreamStats(){
+  var d=D.dream,r={};if(!d||!d.title)return null;
+  r.left=d.date?daysLeft(d.date):null;
+  if(d.hours>0){r.done=sumSec(function(s){return s.day>=(d.start||'0000')})/3600;r.p=Math.min(100,Math.round(r.done/d.hours*100));
+    if(r.left!==null&&r.left>0)r.need=Math.max(0,(d.hours-r.done)/r.left);
+    if(d.date&&d.start&&d.date>d.start){var tot=daysBetween(d.start,d.date),el=Math.max(0,Math.min(tot,daysBetween(d.start,dayKey())));r.exp=d.hours*el/tot}}
+  return r;
+}
+function renderGoal(){
+  var b=pb('pgGoal'),d=D.dream,st=dreamStats(),h='';
+  if(!st){
+    h+='<div class="card"><h2>তোমার স্বপ্ন বা লক্ষ্য</h2><div class="mute">কেন পড়ছ তা লিখে রাখলে কঠিন দিনেও টিকে থাকা সহজ হয়। যেমন: মেডিকেলে ভর্তি, এসএসসিতে জিপিএ ৫, বুয়েট।</div><button style="width:100%;margin-top:10px" onclick="openGoalEdit()">লক্ষ্য লিখুন</button></div>';
+  }else{
+    h+='<div class="card goalc"><div class="mute">আমার লক্ষ্য</div><div class="gt">'+eu(d.title)+'</div>'+(d.why?'<div class="gw">"'+eu(d.why)+'"</div>':'')+
+     (st.left!==null?'<div class="gcd"><b>'+(st.left>=0?bn(st.left):'০')+'</b><span>'+(st.left>0?'দিন বাকি':st.left===0?'আজই সেই দিন':'সময় পার হয়েছে')+'</span></div>':'')+
+     (d.hours>0?'<div class="sbh" style="margin-top:8px"><span class="mute">পড়ার লক্ষ্য: '+bn(d.hours)+' ঘণ্টা</span><b>'+bn(st.p)+'%</b></div>'+bar(st.p,st.p>=100?'g':'')+'<div class="mute">এ পর্যন্ত '+bn(+st.done.toFixed(1))+' ঘণ্টা'+(st.need?'। শেষ করতে দিনে গড়ে '+bn(+st.need.toFixed(1))+' ঘণ্টা দরকার':'')+'</div>'+(st.exp!==undefined?'<div class="pill'+(st.done>=st.exp?'':' warn')+'" style="display:inline-block;margin-top:6px">'+(st.done>=st.exp?'পরিকল্পনার চেয়ে এগিয়ে আছ':'পরিকল্পনার চেয়ে '+bn(+(st.exp-st.done).toFixed(1))+' ঘণ্টা পিছিয়ে')+'</div>':''):'')+
+     '<div class="row" style="gap:8px;margin-top:12px"><button class="plain" onclick="openGoalEdit()">বদলান</button><button class="plain" onclick="clearGoal()">মুছুন</button></div></div>';
+  }
+  h+='<div class="card"><h2>আজকের কথা</h2><div class="qt">'+quoteOfDay()+'</div></div>';
+  b.innerHTML=h;
+}
+function openGoalEdit(){
+  var d=D.dream||{};
+  openSheet('<h2>আমার লক্ষ্য</h2><label class="mute" for="gT">লক্ষ্য (যেমন: মেডিকেলে চান্স)</label><input id="gT" maxlength="60" value="'+ea(d.title||'')+'">'+
+   '<label class="mute" for="gW">কেন এটা চাই? (ঐচ্ছিক)</label><textarea id="gW" class="ta" rows="2" maxlength="200">'+esc(d.why||'')+'</textarea>'+
+   '<label class="mute" for="gD">কবে নাগাদ (ঐচ্ছিক)</label><input type="date" id="gD" value="'+ea(d.date||'')+'" min="'+dayKey()+'">'+
+   '<label class="mute" for="gH">মোট কত ঘণ্টা পড়তে চাও (ঐচ্ছিক)</label><input type="number" id="gH" min="1" max="20000" inputmode="numeric" value="'+(d.hours||'')+'">'+
+   '<div class="row" style="gap:8px;margin-top:10px"><button class="plain" onclick="closeSheet()">বাতিল</button><button onclick="saveGoal()">সেভ করুন</button></div>');
+}
+function saveGoal(){
+  var t=$('gT').value.trim();if(!t){alert('লক্ষ্যটি লিখুন');return}
+  var h=parseInt($('gH').value,10),old=D.dream||{};
+  D.dream={title:t.slice(0,60),why:$('gW').value.trim().slice(0,200),date:$('gD').value||'',hours:h>0?Math.min(h,20000):0,start:old.start||dayKey()};
+  save();closeSheet();renderGoal();renderMore();toast('লক্ষ্য সেভ হয়েছে');
+}
+function clearGoal(){if(!confirm('লক্ষ্যটি মুছবেন?'))return;D.dream={};save();renderGoal();renderMore()}
+PAGE_R.pgGoal=renderGoal;
+
+// ---------- সাপ্তাহিক নিজের মূল্যায়ন ----------
+function weekStart(k){var dw=new Date((k||dayKey())+'T00:00:00').getDay();return addDays(k||dayKey(),-((dw+1)%7))}
+function weekStats(ws){
+  var tot=dayTotals(),sum=0,act=0,gd=0,i;
+  for(i=0;i<7;i++){var v=tot[addDays(ws,i)]||0;sum+=v;if(v>=MINSTREAK)act++;if(v>=D.goal*60)gd++}
+  var rs=D.sessions.filter(function(s){return s.day>=ws&&s.day<=addDays(ws,6)&&s.rate}),ra=rs.length?rs.reduce(function(a,s){return a+s.rate},0)/rs.length:0,ch=0;
+  for(i=0;i<7;i++){var e=D.chal[addDays(ws,i)];if(e)ch+=(e.done||[]).length}
+  return {sum:sum,act:act,gd:gd,ra:ra,ch:ch};
+}
+function needsReflect(){
+  var dw=new Date().getDay(),cur=weekStart(),prev=addDays(cur,-7);
+  if(dw===4||dw===5)return !D.reflect[cur]?cur:null;
+  if(dw===6||dw===0)return (!D.reflect[prev]&&weekStats(prev).sum>0)?prev:null;
+  return null;
+}
+var rfWeek=null,rfMood=0;
+var MOODS=[['😞','খুব খারাপ'],['🙁','খারাপ'],['😐','মোটামুটি'],['🙂','ভালো'],['😄','দারুণ']];
+function rfDate(k){return new Date(k+'T00:00:00').toLocaleDateString(LANG()==='en'?'en-GB':'bn-BD',{day:'numeric',month:'short'})}
+function rfShift(n){rfWeek=addDays(rfWeek||weekStart(),n*7);var e=D.reflect[rfWeek];rfMood=e?e.mood:0;renderReflect()}
+function rfPickMood(i){rfMood=i;document.querySelectorAll('#pgReflectB .mood').forEach(function(b,j){b.classList.toggle('on',j+1===i);b.setAttribute('aria-pressed',j+1===i)})}
+function saveReflect(){
+  var wk=rfWeek||weekStart(),a=$('rfA').value.trim(),b=$('rfB').value.trim(),c=$('rfC').value.trim();
+  if(!rfMood&&!a&&!b&&!c){alert('অন্তত একটি উত্তর বা মেজাজ বেছে নিন');return}
+  D.reflect[wk]={mood:rfMood,a:a.slice(0,400),b:b.slice(0,400),c:c.slice(0,400),at:Date.now()};
+  save();renderReflect();renderMore();toast('সাপ্তাহিক মূল্যায়ন সেভ হয়েছে');
+}
+function renderReflect(){
+  var b=pb('pgReflect'),wk=rfWeek||(rfWeek=needsReflect()||weekStart()),e=D.reflect[wk],ws=weekStats(wk),isCur=wk===weekStart();
+  if(e&&!rfMood)rfMood=e.mood||0;
+  var h='<div class="card"><div class="sbh"><button class="ghost" onclick="rfShift(-1)" aria-label="আগের সপ্তাহ">‹</button><b>'+rfDate(wk)+' – '+rfDate(addDays(wk,6))+(isCur?' (এই সপ্তাহ)':'')+'</b><button class="ghost" onclick="rfShift(1)" aria-label="পরের সপ্তাহ" '+(isCur?'disabled':'')+'>›</button></div>'+
+   '<div class="kp" style="margin-top:8px"><div><b>'+fmt(ws.sum)+'</b><span>মোট পড়া</span></div><div><b>'+bn(ws.act)+'/৭</b><span>পড়ার দিন</span></div><div><b>'+bn(ws.gd)+'</b><span>লক্ষ্য পূরণের দিন</span></div><div><b>'+(ws.ra?bn(ws.ra.toFixed(1))+'/৫':'-')+'</b><span>গড় মূল্যায়ন</span></div></div></div>';
+  h+='<div class="card"><h2>সপ্তাহটা কেমন গেল?</h2><div class="moods">'+MOODS.map(function(m,i){return '<button class="mood'+(rfMood===i+1?' on':'')+'" aria-pressed="'+(rfMood===i+1)+'" aria-label="'+m[1]+'" onclick="rfPickMood('+(i+1)+')"><span>'+m[0]+'</span><small>'+m[1]+'</small></button>'}).join('')+'</div>'+
+   '<label class="mute" for="rfA">এই সপ্তাহে কী ভালো হলো?</label><textarea id="rfA" class="ta" rows="2" maxlength="400">'+esc(e?e.a:'')+'</textarea>'+
+   '<label class="mute" for="rfB">কোথায় আটকে গেলে বা কী ভালো হলো না?</label><textarea id="rfB" class="ta" rows="2" maxlength="400">'+esc(e?e.b:'')+'</textarea>'+
+   '<label class="mute" for="rfC">পরের সপ্তাহে একটি জিনিস কী বদলাবে?</label><textarea id="rfC" class="ta" rows="2" maxlength="400">'+esc(e?e.c:'')+'</textarea>'+
+   '<button style="width:100%;margin-top:8px" onclick="saveReflect()">'+(e?'আবার সেভ করুন':'সেভ করুন')+'</button></div>';
+  var past=Object.keys(D.reflect).sort().reverse().filter(function(k){return k!==wk}).slice(0,6);
+  if(past.length)h+='<div class="card"><h2>আগের সপ্তাহগুলো</h2>'+past.map(function(k){var r=D.reflect[k];return '<details class="dgt"><summary>'+rfDate(k)+' – '+rfDate(addDays(k,6))+' '+(r.mood?MOODS[r.mood-1][0]:'')+'</summary>'+(r.a?'<div class="rfq">ভালো: '+eu(r.a)+'</div>':'')+(r.b?'<div class="rfq">আটকে: '+eu(r.b)+'</div>':'')+(r.c?'<div class="rfq">বদলাব: '+eu(r.c)+'</div>':'')+'<button class="lnk" onclick="rfOpen(\''+k+'\')">দেখুন ও বদলান</button></details>'}).join('')+'</div>';
+  b.innerHTML=h;
+}
+function rfOpen(k){rfWeek=k;rfMood=0;renderReflect();var p=pb('pgReflect');if(p)p.scrollTop=0}
+PAGE_R.pgReflect=function(){rfMood=0;rfWeek=needsReflect()||weekStart();var e=D.reflect[rfWeek];rfMood=e?e.mood||0:0;renderReflect()};
+
+// ---------- সবার র‍্যাংক ----------
+var RK={tab:'week',data:null,err:'',menu:null,busy:false};
+async function loadRank(tab){
+  if(tab)RK.tab=tab;
+  try{RK.data=await api('/api/rank?tab='+RK.tab);RK.err='';if(RK.tab==='week')RK.menu=RK.data.me}catch(e){RK.err=e.message||'লোড করা যায়নি'}
+  if($('pgRank')&&$('pgRank').classList.contains('on'))renderRank();
+  renderMore();
+}
+function rkTab(t){RK.tab=t;RK.data=null;renderRank();loadRank()}
+async function rkJoin(on){
+  var n=$('rkNick');
+  try{await api('/api/rank/join',{on:on,nick:n?n.value:''});toast(on?'তালিকায় তোমার নাম দেখানো হবে':'তোমার নাম লুকানো হয়েছে');RK.data=null;renderRank();loadRank()}catch(e){toast(e.message)}
+}
+function rkVal(v){return RK.tab==='streak'?bn(v)+' দিন':fmt(v)}
+function rkRow(r,mx){
+  var m=['🥇','🥈','🥉'][r.rank-1]||bn(r.rank);
+  return '<div class="lbr'+(r.me?' me':'')+(r.hidden?' hid':'')+'"><span class="lbn">'+m+'</span><div class="lbm"><div class="lbt"><b>'+(r.hidden?'একজন শিক্ষার্থী':eu(r.name))+(r.me?' (আপনি)':'')+'</b><span>'+rkVal(r.v)+'</span></div>'+bar(pct(r.v,mx))+'</div></div>';
+}
+function renderRank(){
+  var b=pb('pgRank'),d=RK.data;
+  if(!d){b.innerHTML='<div class="card"><div class="mute">'+(RK.err?eu(RK.err):'লোড হচ্ছে...')+'</div>'+(RK.err?'<button class="plain" style="margin-top:8px" onclick="loadRank()">আবার চেষ্টা করুন</button>':'')+'</div>';return}
+  var me=d.me,h='',mx=Math.max(1,d.top.length?d.top[0].v:1);
+  h+='<div class="card rkme">'+(me.rank?'<div class="mute">সব ব্যবহারকারীর মধ্যে তোমার অবস্থান</div><div class="rkn">#'+bn(me.rank)+'<small> / '+bn(d.total)+' জন ব্যবহারকারী</small></div><div class="mute">'+(d.total>1?'সেরা '+bn(Math.max(1,Math.ceil(me.rank/d.total*100)))+'%-এর মধ্যে, ':'')+rkVal(me.v)+'</div>':'<div class="mute">এই তালিকায় এখনো তোমার কোনো হিসাব নেই। পড়া শুরু করলেই র‍্যাংক চলে আসবে।</div>')+'</div>';
+  h+='<div class="seg3" style="grid-template-columns:repeat(4,1fr)"><button class="'+(RK.tab==='week'?'on':'')+'" onclick="rkTab(\'week\')">৭ দিন</button><button class="'+(RK.tab==='month'?'on':'')+'" onclick="rkTab(\'month\')">৩০ দিন</button><button class="'+(RK.tab==='streak'?'on':'')+'" onclick="rkTab(\'streak\')">স্ট্রিক</button><button class="'+(RK.tab==='today'?'on':'')+'" onclick="rkTab(\'today\')">আজ</button></div>';
+  h+='<div class="card"><div class="lb">'+(d.top.length?d.top.map(function(r){return rkRow(r,mx)}).join(''):'<div class="mute">এখনো কেউ এই তালিকায় নেই।</div>')+
+   (d.near.length?'<div class="rkdots">⋯</div>'+d.near.map(function(r){return rkRow(r,mx)}).join(''):'')+'</div></div>';
+  if(!me.pub)h+='<div class="card"><h2>নাম দেখিয়ে অংশ নাও</h2><div class="mute">এখন সবাই তোমার অবস্থান ও সময় দেখে, কিন্তু নাম দেখে না, শুধু "একজন শিক্ষার্থী"। চাইলে নিজের পছন্দের একটি নাম দিয়ে তালিকায় দেখা দিতে পারো। এতে শুধু এই নাম ও পড়ার সময় সবাই দেখবে।</div><input id="rkNick" maxlength="20" value="'+ea(me.defNick||'')+'" aria-label="দেখানোর নাম"><button style="width:100%;margin-top:6px" onclick="rkJoin(true)">নাম দেখিয়ে অংশ নিন</button></div>';
+  else h+='<div class="card"><h2>তোমার দেখানো নাম</h2><input id="rkNick" maxlength="20" value="'+ea(me.nick||'')+'" aria-label="দেখানোর নাম"><div class="row" style="gap:8px;margin-top:6px"><button class="plain" onclick="rkJoin(false)">নাম লুকিয়ে ফেলুন</button><button onclick="rkJoin(true)">নাম বদলান</button></div></div>';
+  h+='<button class="plain" style="margin-top:4px" onclick="RK.data=null;renderRank();loadRank()">নতুন করে দেখুন</button>';
+  b.innerHTML=h;
+}
+PAGE_R.pgRank=function(){renderRank();loadRank()};
+
+// ---------- স্টাডি রুম ----------
+var RM={list:null,code:null,data:null,err:'',at:0,beatT:null,poll:null};
+function clock(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=function(n){return String(n).padStart(2,'0')};return bn(p(h)+':'+p(m)+':'+p(x))}
+async function loadRooms(){
+  try{var j=await api('/api/room');RM.list=j.rooms;RM.err=''}catch(e){RM.err=e.message||'লোড করা যায়নি'}
+  if(RM.list&&RM.list.length)startBeat();
+  if($('pgRoom')&&$('pgRoom').classList.contains('on')&&!RM.code)renderRoom();
+  renderMore();
+}
+async function loadRoomData(){
+  if(!RM.code)return;
+  try{RM.data=await api('/api/room/'+encodeURIComponent(RM.code));RM.at=Date.now();RM.err=''}
+  catch(e){RM.err=e.message||'লোড করা যায়নি';if(/পাওয়া/.test(RM.err)){RM.code=null;RM.data=null;loadRooms()}}
+  if($('pgRoom')&&$('pgRoom').classList.contains('on'))renderRoom();
+}
+function roomState(){var i=D.timer?tinfo():null;return i&&i.phase!=='break'?'study':'idle'}
+function roomBeat(){
+  if(!RM.list||!RM.list.length)return;
+  api('/api/room/beat',{state:roomState(),since:D.timer?D.timer.start:0}).catch(function(){});
+}
+function startBeat(){if(RM.beatT)return;RM.beatT=setInterval(roomBeat,30000);roomBeat()}
+async function roomCreate(){
+  var n=$('rmName').value.trim();if(!n){toast('রুমের একটি নাম দিন');return}
+  try{var j=await api('/api/room/create',{name:n});toast('রুম তৈরি হয়েছে');await loadRooms();openRoomView(j.code)}catch(e){toast(e.message)}
+}
+async function roomJoin(){
+  var c=$('rmCode').value.trim();if(!c)return;
+  try{var j=await api('/api/room/join',{code:c});toast('রুমে যোগ দিয়েছ');await loadRooms();openRoomView(j.code)}catch(e){toast(e.message)}
+}
+function openRoomView(code){RM.code=code;RM.data=null;renderRoom();loadRoomData()}
+function roomBack(){RM.code=null;RM.data=null;renderRoom();loadRooms()}
+async function roomLeave(){
+  if(!confirm('এই রুম ছেড়ে যাবে?'))return;
+  try{await api('/api/room/leave',{code:RM.code});RM.code=null;RM.data=null;await loadRooms();renderRoom()}catch(e){toast(e.message)}
+}
+function roomInvite(){
+  if(!RM.data)return;var t='StudyTrack-এ আমাদের স্টাডি রুমে যোগ দাও! রুমের কোড: '+RM.data.code+'। অ্যাপ: '+location.origin;
+  if(navigator.share)navigator.share({text:t}).catch(function(){});else frCopy(t,'আমন্ত্রণ কপি হয়েছে');
+}
+function renderRoom(){
+  var b=pb('pgRoom'),h='';
+  if(RM.code){
+    var d=RM.data;
+    h+='<button class="ghost" onclick="roomBack()">‹ সব রুম</button>';
+    if(!d){b.innerHTML=h+'<div class="card"><div class="mute">'+(RM.err?eu(RM.err):'লোড হচ্ছে...')+'</div></div>';return}
+    var st=d.members.filter(function(m){return m.state==='study'}).length;
+    h+='<div class="card frcode"><div class="mute">'+eu(d.name)+'</div><div class="frc">'+d.code+'</div><div class="row" style="gap:8px"><button class="plain" onclick="frCopy(\''+d.code+'\',\'কোড কপি হয়েছে\')">কপি</button><button onclick="roomInvite()">বন্ধুকে ডাকুন</button></div></div>';
+    h+='<div class="card"><h2>'+(st?'এখন '+bn(st)+' জন পড়ছে':'এখন কেউ পড়ছে না')+'</h2>'+d.members.map(function(m){
+      return '<div class="rmr"><span class="rdot '+m.state+'" aria-hidden="true"></span><div class="rmn"><b>'+eu(m.name)+(m.me?' (আপনি)':'')+'</b><div class="mute">'+(m.state==='study'?'পড়ছে <b class="rlive" data-s="'+m.live+'">'+clock(m.live)+'</b>':m.state==='online'?'অ্যাপে আছে':'অফলাইন')+'</div></div><div class="rmt"><b class="rtd" data-s="'+m.today+'" data-st="'+(m.state==='study'?1:0)+'">'+fmt(m.today)+'</b><span class="mute">আজ</span></div></div>'}).join('')+'</div>';
+    h+='<div class="mute" style="text-align:center;margin:4px 0 10px">তালিকা প্রতি কয়েক সেকেন্ডে নিজে হালনাগাদ হয়। টাইমার চালালে বন্ধুরা তোমাকে "পড়ছে" দেখবে।</div>';
+    h+='<button class="outline" onclick="roomLeave()">রুম ছেড়ে যান</button>';
+    b.innerHTML=h;return;
+  }
+  if(!RM.list){b.innerHTML='<div class="card"><div class="mute">'+(RM.err?eu(RM.err):'লোড হচ্ছে...')+'</div>'+(RM.err?'<button class="plain" style="margin-top:8px" onclick="loadRooms()">আবার চেষ্টা করুন</button>':'')+'</div>';return}
+  h+='<div class="card"><h2>আমার রুমগুলো</h2>'+(RM.list.length?RM.list.map(function(r){return '<button class="item rmbtn" onclick="openRoomView(\''+r.code+'\')"><span><b>'+eu(r.name)+'</b><div class="mute">'+bn(r.n)+' জন সদস্য</div></span><span class="pill'+(r.studying?' ok':'')+'">'+(r.studying?bn(r.studying)+' জন পড়ছে':'কেউ পড়ছে না')+'</span></button>'}).join(''):'<div class="mute">এখনো কোনো রুমে নেই। নিচে নতুন রুম বানাও বা বন্ধুর কোড দিয়ে যোগ দাও।</div>')+'</div>';
+  h+='<div class="card"><h2>নতুন রুম বানাও</h2><div class="row" style="gap:8px"><input id="rmName" maxlength="30" placeholder="রুমের নাম, যেমন: এইচএসসি ব্যাচ" aria-label="রুমের নাম"><button onclick="roomCreate()" style="margin:4px 0">বানাও</button></div></div>';
+  h+='<div class="card"><h2>কোড দিয়ে যোগ দাও</h2><div class="row" style="gap:8px"><input id="rmCode" maxlength="8" placeholder="রুমের কোড" autocapitalize="characters" style="text-transform:uppercase" aria-label="রুমের কোড"><button onclick="roomJoin()" style="margin:4px 0">যোগ</button></div></div>';
+  h+='<div class="mute" style="text-align:center">রুমে শুধু যারা কোড জানে তারাই ঢুকতে পারে। সদস্যরা একে অপরের নাম, এখন পড়ছে কিনা আর আজকের পড়ার সময় দেখে। বিষয় বা নোট কখনো দেখে না।</div>';
+  b.innerHTML=h;
+}
+PAGE_R.pgRoom=function(){RM.code=null;RM.data=null;renderRoom();loadRooms()};
+function roomsInit(){
+  api('/api/room').then(function(j){RM.list=j.rooms;if(RM.list.length)startBeat();renderMore()}).catch(function(){});
+  RM.poll=setInterval(function(){
+    var pg=$('pgRoom');if(!pg||!pg.classList.contains('on')||document.visibilityState==='hidden')return;
+    if(RM.code)loadRoomData();else loadRooms();
+  },15000);
+  setInterval(function(){
+    var pg=$('pgRoom');if(!pg||!pg.classList.contains('on')||!RM.data)return;
+    var el=(Date.now()-RM.at)/1000;
+    pg.querySelectorAll('.rlive').forEach(function(e){e.textContent=clock(+e.dataset.s+el)});
+    pg.querySelectorAll('.rtd').forEach(function(e){if(e.dataset.st==='1')e.textContent=fmt(Math.floor(+e.dataset.s+el))});
+  },1000);
+}
+
+// ---------- মেনুতে নতুন জিনিস ----------
+Object.assign(IC,{
+ chal:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+ rev:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+ goal:'<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.8 6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>',
+ refl:'<path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h5"/>',
+ score:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+ habit:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+ rank:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+ room:'<circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.2"/><circle cx="19" cy="9" r="2.2"/><path d="M6.5 20c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M1.5 17c0-2.2 1.6-3.8 3.5-3.8M22.5 17c0-2.2-1.6-3.8-3.5-3.8"/>',
+ phone:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 3l18 18"/>'
+});
+function grp(name){return MENU.filter(function(g){return g.g===name})[0]}
+function addAfter(name,afterId,item){var g=grp(name),i=-1;g.items.forEach(function(x,j){if(x.id===afterId)i=j});g.items.splice(i+1,0,item)}
+MENU.unshift({g:'আজকের কাজ',items:[
+ {id:'chal',t:'দৈনিক চ্যালেঞ্জ',ic:'chal',go:"openPage('pgChal')",sub:function(){var L=chalToday(),dn=L.filter(function(c){return c.done}).length;return bn(dn)+'/'+bn(L.length)+' শেষ, স্তর '+bn(chalLevel(chalXp()).l)}},
+ {id:'revm',t:'পরীক্ষার রিভিশন মোড',ic:'rev',go:"openPage('pgRevM')",warn:function(){return revActive().length>0},sub:function(){var a=revActive();return a.length?bn(a.length)+'টি পরীক্ষা ৭ দিনের মধ্যে, মোড চালু':'পরীক্ষার ৭ দিন আগে থেকে চালু হয়'}},
+ {id:'goal',t:'লক্ষ্য ও প্রেরণা',ic:'goal',go:"openPage('pgGoal')",sub:function(){var d=D.dream;if(d&&d.title){var l=d.date?daysLeft(d.date):null;return d.title+(l!==null&&l>=0?', '+bn(l)+' দিন বাকি':'')}return 'কেন পড়ছ তা লিখে রাখো'}}]});
+addAfter('পড়া ও পরিকল্পনা','syl',{id:'refl',t:'সাপ্তাহিক মূল্যায়ন',ic:'refl',go:"openPage('pgReflect')",warn:function(){return !!needsReflect()},sub:function(){return needsReflect()?'এই সপ্তাহের মূল্যায়ন বাকি':'সপ্তাহের শেষে নিজেকে যাচাই করো'}});
+addAfter('মনোযোগ','foc',{id:'phone',t:'ফোন-মুক্ত মোড',ic:'phone',go:"openPage('pgPhone')",sub:function(){return S().phoneFree?'চালু, অ্যাপ ছাড়লে গোনা হবে':'বন্ধ, চালু করলে ফোকাস স্কোর পাবে'}});
+addAfter('হিসাব ও সঙ্গী','rep',{id:'score',t:'নম্বর বিশ্লেষণ',ic:'score',go:"openPage('pgScore')",sub:function(){var r=scoreRows();return r.length?'গড় '+bn(Math.round(avgP(r)))+'%, '+bn(r.length)+'টি ফলাফল':'মডেল টেস্টের নম্বর যোগ করো'}});
+addAfter('হিসাব ও সঙ্গী','score',{id:'habit',t:'পড়ার অভ্যাস',ic:'habit',go:"openPage('pgHabit')",sub:function(){return 'তোমার পড়ার ধরন ও পরামর্শ'}});
+addAfter('হিসাব ও সঙ্গী','bdg',{id:'rank',t:'সবার র‍্যাংক',ic:'rank',go:"openPage('pgRank')",sub:function(){return RK.menu&&RK.menu.rank?'তোমার অবস্থান #'+bn(RK.menu.rank):'সব ব্যবহারকারীর মধ্যে তোমার অবস্থান'}});
+addAfter('হিসাব ও সঙ্গী','fr',{id:'room',t:'স্টাডি রুম',ic:'room',go:"openPage('pgRoom')",sub:function(){if(RM.list&&RM.list.length){var s=RM.list.reduce(function(a,r){return a+r.studying},0);return bn(RM.list.length)+'টি রুম, এখন '+bn(s)+' জন পড়ছে'}return 'বন্ধুদের সাথে একসাথে পড়ো'}});
+var _buildMenu3=buildMenu;
+buildMenu=function(){_buildMenu3();var m=$('menuBody');if(m)m.insertAdjacentHTML('afterbegin','<div id="menuTop"></div>');renderMenuTop()};
+function renderMenuTop(){
+  var e=$('menuTop');if(!e)return;
+  var L=S().chalOn===false?[]:chalToday(),dn=L.filter(function(c){return c.done}).length;
+  e.innerHTML='<div class="mtop"><div class="mq">'+quoteOfDay()+'</div>'+(L.length?'<button class="mch" onclick="openPage(\'pgChal\')">'+ring3(dn,L.length)+'<span><b>আজকের চ্যালেঞ্জ</b><small>'+bn(dn)+'/'+bn(L.length)+' শেষ</small></span></button>':'')+'</div>';
+}
+var _renderMore3=renderMore;
+renderMore=function(){
+  _renderMore3();renderMenuTop();
+  MENU.forEach(function(g){g.items.forEach(function(it){if(!it.warn)return;var e=$('mi_'+it.id),b=e&&e.closest('.mi');if(b){var on=false;try{on=it.warn()}catch(x){}b.classList.toggle('attn',on)}})});
+};
+
+// ---------- সেটিংসে নতুন অংশ ----------
+function extendSettings3(){
+  var db=document.querySelector('#dSet .db'),hs=db.querySelectorAll('h3'),anchor=null;
+  for(var i=0;i<hs.length;i++){if(hs[i].textContent.indexOf('অ্যাপ ও ডেটা')>=0)anchor=hs[i]}
+  var sw=PAL.map(function(p){return '<button type="button" class="swa" data-acc="'+p.id+'" style="background:'+p.c+'" title="'+p.n+'" aria-label="'+p.n+'" onclick="setAccent(\''+p.id+'\')"></button>'}).join('');
+  var html='<h3>চেহারা ও লেখা</h3><div class="card"><div class="mute" style="margin-bottom:6px">অ্যাপের মূল রঙ</div><div class="swas">'+sw+'</div>'+
+   '<label class="swrow"><span class="l">গাঢ় মোডে খাঁটি কালো (AMOLED)<div class="mute">ডার্ক থিম চালু থাকলে কাজ করে, ব্যাটারি বাঁচায়</div></span><span class="sw"><input type="checkbox" data-s="amoled"><i></i></span></label>'+
+   '<div class="swrow"><label class="l" for="sFS">লেখার আকার</label><select id="sFS" data-s="fscale" data-num="1"><option value="90">ছোট</option><option value="100">স্বাভাবিক</option><option value="115">বড়</option><option value="130">অনেক বড়</option></select></div></div>'+
+   '<h3>মনোযোগ ও চ্যালেঞ্জ</h3><div class="card">'+
+   '<label class="swrow"><span class="l">ফোন-মুক্ত মোড<div class="mute">টাইমার চলার সময় অ্যাপ ছাড়লে গোনা হবে</div></span><span class="sw"><input type="checkbox" data-s="phoneFree"><i></i></span></label>'+
+   '<label class="swrow"><span class="l">পড়ার সময় স্ক্রিন জাগিয়ে রাখো</span><span class="sw"><input type="checkbox" data-s="keepAwake"><i></i></span></label>'+
+   '<label class="swrow"><span class="l">দৈনিক চ্যালেঞ্জ দেখাও</span><span class="sw"><input type="checkbox" data-s="chalOn"><i></i></span></label></div>';
+  anchor.insertAdjacentHTML('beforebegin',html);
+  db.querySelectorAll('[data-s]').forEach(function(el){
+    if(['amoled','fscale','phoneFree','keepAwake','chalOn'].indexOf(el.dataset.s)>=0&&!el.__b3){el.__b3=1;bindS(el);
+      if(el.dataset.s==='amoled'||el.dataset.s==='fscale')el.addEventListener('change',applyLook);
+      if(el.dataset.s==='chalOn'||el.dataset.s==='phoneFree')el.addEventListener('change',function(){renderMore()});
+      if(el.dataset.s==='keepAwake')el.addEventListener('change',function(){if(el.checked)pfLock();else pfUnlock()})}
+  });
+}
+
+// ---------- পেজ তৈরি ও চালু ----------
+function buildPages3(){
+  mkPage('pgChal','দৈনিক চ্যালেঞ্জ',renderChal);
+  mkPage('pgRevM','পরীক্ষার রিভিশন মোড',renderRevMode);
+  mkPage('pgGoal','লক্ষ্য ও প্রেরণা',renderGoal);
+  mkPage('pgReflect','সাপ্তাহিক মূল্যায়ন',PAGE_R.pgReflect);
+  mkPage('pgPhone','ফোন-মুক্ত মোড',renderPhone);
+  mkPage('pgScore','নম্বর বিশ্লেষণ',renderScore);
+  mkPage('pgHabit','পড়ার অভ্যাস',renderHabit);
+  mkPage('pgRank','সবার র‍্যাংক',PAGE_R.pgRank);
+  mkPage('pgRoom','স্টাডি রুম',PAGE_R.pgRoom);
+}
+var _onStart3=onStart;
+onStart=function(){
+  _onStart3();buildPages3();extendSettings3();pfRestore();roomsInit();
+  loadRank();
+  try{chalSync(true)}catch(e){}
+  renderMore();
+};
 // চালু করা
 if(window.boot)boot();
