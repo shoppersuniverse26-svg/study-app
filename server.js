@@ -19,7 +19,7 @@ if (!MONGODB_URI) {
 }
 
 const client = new MongoClient(MONGODB_URI);
-let users, studies, shares, friends, pushSvc = null;
+let users, studies, shares, friends, ranks, rooms, pushSvc = null;
 const todayOf = () => localParts(new Date(), 'Asia/Dhaka').date;
 // সহজ রেট-লিমিট: ইউজার প্রতি মিনিটে কয়েকবার
 const hits = new Map();
@@ -106,6 +106,7 @@ app.get('/api/data', auth, wrap(async (req, res) => {
 }));
 app.put('/api/data', auth, wrap(async (req, res) => {
   await studies.updateOne({ _id: req.uid }, { $set: { data: req.body } }, { upsert: true });
+  await saveRank(req.uid, req.body).catch(e => console.error('saveRank', e.message));
   if (pushSvc) await pushSvc.onDataSaved(req.uid, req.body).catch(e => console.error('onDataSaved', e.message));
   res.json({ ok: true });
 }));
@@ -244,6 +245,131 @@ app.post('/api/friends/share', auth, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+
+
+// আগের ব্যবহারকারীদের হিসাব একবার তুলে আনা (নতুন ব্যবস্থা চালুর পর প্রথমবার)
+async function backfillRanks() {
+  const t = todayOf();
+  const cur = studies.find({}, { projection: { 'data.sessions': 1 } });
+  for await (const d of cur) {
+    await ranks.updateOne({ _id: d._id }, { $setOnInsert: { pub: false, days: social.rankDays(d.data, t), upd: Date.now() } }, { upsert: true });
+  }
+}
+
+// ---------- সব ব্যবহারকারীর র‍্যাংক ----------
+// ranks: প্রত্যেকের দিনভিত্তিক পড়ার সময় (শুধু সংখ্যা) + নাম দেখানোর সম্মতি। নাম শুধু তারাই দেখায় যারা নিজে "অংশ নেব" বলেছে।
+let rankCache = null;
+async function rankDocs() {
+  if (rankCache && Date.now() - rankCache.t < 45000) return rankCache.map;
+  const map = new Map();
+  const list = await ranks.find({}, { projection: { days: 1, pub: 1, nick: 1 } }).toArray();
+  list.forEach(d => map.set(d._id, d));
+  rankCache = { t: Date.now(), map };
+  return map;
+}
+async function saveRank(uid, data) {
+  const days = social.rankDays(data, todayOf());
+  await ranks.updateOne({ _id: uid }, { $set: { days, upd: Date.now() }, $setOnInsert: { pub: false } }, { upsert: true });
+  if (rankCache) { const d = rankCache.map.get(uid) || { _id: uid, pub: false }; d.days = days; rankCache.map.set(uid, d); }
+}
+app.get('/api/rank', auth, wrap(async (req, res) => {
+  if (limited('rk:' + req.uid, 40)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const tab = social.TABS.includes(req.query && req.query.tab) ? req.query.tab : 'week';
+  const map = await rankDocs();
+  if (!map.has(req.uid)) {
+    const st = await studies.findOne({ _id: req.uid }, { projection: { 'data.sessions': 1 } });
+    map.set(req.uid, { _id: req.uid, pub: false, days: social.rankDays(st && st.data, todayOf()) });
+  }
+  const b = social.rankBoard([...map.values()], tab, todayOf(), req.uid, 20);
+  const me = await users.findOne({ _id: req.uid }, { projection: { name: 1 } });
+  b.me.defNick = social.cleanNick('', me && me.name);
+  if (!b.me.nick) b.me.nick = b.me.defNick;
+  b.top.concat(b.near).forEach(x => { if (x.me) x.name = b.me.nick; });
+  b.tab = tab;
+  res.json(b);
+}));
+app.post('/api/rank/join', auth, wrap(async (req, res) => {
+  if (limited('rj:' + req.uid, 10)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const on = !!(req.body && req.body.on);
+  const me = await users.findOne({ _id: req.uid });
+  const nick = social.cleanNick(req.body && req.body.nick, me && me.name);
+  const cur = await ranks.findOne({ _id: req.uid });
+  let days = cur && cur.days;
+  if (!days) { const st = await studies.findOne({ _id: req.uid }); days = social.rankDays(st && st.data, todayOf()); }
+  await ranks.updateOne({ _id: req.uid }, { $set: { pub: on, nick, days } }, { upsert: true });
+  if (rankCache) rankCache.map.set(req.uid, { _id: req.uid, pub: on, nick, days });
+  res.json({ ok: true, pub: on, nick });
+}));
+
+// ---------- স্টাডি রুম ----------
+const presence = new Map(); // uid -> { t, state, since }
+setInterval(() => { const n = Date.now(); presence.forEach((v, k) => { if (n - v.t > 10 * 60000) presence.delete(k); }); }, 5 * 60000).unref();
+const ROOM_MAX = 30, ROOMS_PER_USER = 5, ONLINE_MS = 75000;
+const cleanRoomName = s => String(s || '').replace(/[<>&"'`\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 30);
+app.post('/api/room/beat', auth, wrap(async (req, res) => {
+  if (limited('bt:' + req.uid, 30)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const b = req.body || {}, now = Date.now();
+  let since = +b.since;
+  const st = b.state === 'study' ? 'study' : 'idle';
+  if (!(since > now - 12 * 3600000 && since <= now + 60000)) since = now;
+  presence.set(req.uid, { t: now, state: st, since });
+  res.json({ ok: true });
+}));
+app.get('/api/room', auth, wrap(async (req, res) => {
+  const list = await rooms.find({ members: req.uid }).toArray(), now = Date.now();
+  res.json({ rooms: list.map(r => ({ code: r._id, name: r.name, n: r.members.length, studying: r.members.filter(m => { const p = presence.get(m); return p && now - p.t < ONLINE_MS && p.state === 'study'; }).length })) });
+}));
+app.post('/api/room/create', auth, wrap(async (req, res) => {
+  if (limited('rc:' + req.uid, 5)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const name = cleanRoomName(req.body && req.body.name);
+  if (!name) return res.status(400).json({ error: 'রুমের একটি নাম দিন' });
+  if (await rooms.countDocuments({ members: req.uid }) >= ROOMS_PER_USER) return res.status(400).json({ error: 'একসাথে সর্বোচ্চ ' + ROOMS_PER_USER + 'টি রুমে থাকা যায়' });
+  for (let i = 0; i < 8; i++) {
+    const code = social.genCode(6);
+    try { await rooms.insertOne({ _id: code, name, owner: req.uid, members: [req.uid], created: Date.now() }); return res.json({ ok: true, code }); }
+    catch (e) { if (e.code !== 11000) throw e; }
+  }
+  throw new Error('কোড বানানো যায়নি');
+}));
+app.post('/api/room/join', auth, wrap(async (req, res) => {
+  if (limited('rjn:' + req.uid, 10)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const code = String((req.body && req.body.code) || '').trim().toUpperCase();
+  const r = /^[A-Z2-9]{6}$/.test(code) ? await rooms.findOne({ _id: code }) : null;
+  if (!r) return res.status(404).json({ error: 'এই কোডে কোনো রুম পাওয়া যায়নি' });
+  if (r.members.includes(req.uid)) return res.json({ ok: true, code });
+  if (r.members.length >= ROOM_MAX) return res.status(400).json({ error: 'রুমটি ভরে গেছে' });
+  if (await rooms.countDocuments({ members: req.uid }) >= ROOMS_PER_USER) return res.status(400).json({ error: 'একসাথে সর্বোচ্চ ' + ROOMS_PER_USER + 'টি রুমে থাকা যায়' });
+  await rooms.updateOne({ _id: code }, { $addToSet: { members: req.uid } });
+  res.json({ ok: true, code });
+}));
+app.post('/api/room/leave', auth, wrap(async (req, res) => {
+  const code = String((req.body && req.body.code) || '').trim().toUpperCase();
+  const r = await rooms.findOne({ _id: code, members: req.uid });
+  if (!r) return res.json({ ok: true });
+  const left = r.members.filter(m => m !== req.uid);
+  if (!left.length) await rooms.deleteOne({ _id: code });
+  else await rooms.updateOne({ _id: code }, { $set: { members: left, owner: r.owner === req.uid ? left[0] : r.owner } });
+  res.json({ ok: true });
+}));
+app.get('/api/room/:code', auth, wrap(async (req, res) => {
+  if (limited('rg:' + req.uid, 60)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const code = String(req.params.code || '').toUpperCase();
+  const r = await rooms.findOne({ _id: code, members: req.uid });
+  if (!r) return res.status(404).json({ error: 'রুমটি পাওয়া যায়নি' });
+  const today = todayOf(), now = Date.now();
+  const us = await users.find({ _id: { $in: r.members } }, { projection: { name: 1 } }).toArray();
+  const rk = await ranks.find({ _id: { $in: r.members } }, { projection: { days: 1 } }).toArray();
+  const nameOf = {}, daysOf = {}; us.forEach(u => { nameOf[u._id] = u.name; }); rk.forEach(d => { daysOf[d._id] = d.days || {}; });
+  const members = r.members.map(m => {
+    const p = presence.get(m), on = !!p && now - p.t < ONLINE_MS, studying = on && p.state === 'study';
+    const live = studying ? Math.min(12 * 3600, Math.max(0, Math.round((now - p.since) / 1000))) : 0;
+    return { name: social.cleanNick('', nameOf[m]), me: m === req.uid, state: studying ? 'study' : on ? 'online' : 'off', live, today: ((daysOf[m] || {})[today] || 0) + live };
+  });
+  const rank = { study: 0, online: 1, off: 2 };
+  members.sort((a, b) => rank[a.state] - rank[b.state] || b.today - a.today);
+  res.json({ code, name: r.name, owner: r.owner === req.uid, members });
+}));
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = process.env.PORT || 3000;
@@ -253,10 +379,14 @@ client.connect().then(async () => {
   studies = db.collection('studies');
   shares = db.collection('shares');
   friends = db.collection('friends');
+  ranks = db.collection('ranks');
+  rooms = db.collection('rooms');
   await users.createIndex({ email: 1 }, { unique: true });
   await users.createIndex({ friendCode: 1 }, { unique: true, sparse: true });
   await shares.createIndex({ token: 1 });
   await friends.createIndex({ users: 1 });
+  await rooms.createIndex({ members: 1 });
+  backfillRanks().catch(e => console.error('backfillRanks', e.message));
   if (webpush) {
     pushSvc = await createPushService({ push: db.collection('push'), studies, config: db.collection('config'), webpush });
     setInterval(() => pushSvc.tick().catch(e => console.error('push tick', e.message)), 20000);

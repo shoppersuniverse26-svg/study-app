@@ -57,3 +57,45 @@ function buildReport(data, name, opts, today) {
   return out;
 }
 module.exports = { MIN_STREAK, addDays, dayTotals, streakInfo, weekSec, statsOf, genCode, pairId, cleanOpts, buildReport };
+
+// ---------- সবার র‍্যাংক ----------
+function rankDays(data, today) {
+  const tot = dayTotals(data && data.sessions), from = addDays(today, -400), out = {};
+  Object.keys(tot).forEach(k => { if (k >= from && k <= today && tot[k] > 0) out[k] = Math.round(tot[k]); });
+  return out;
+}
+function sumDays(days, today, n) { let s = 0; for (let i = 0; i < n; i++) s += days[addDays(today, -i)] || 0; return s; }
+const TABS = ['week', 'month', 'streak', 'today'];
+function rankValue(days, tab, today) {
+  days = days || {};
+  if (tab === 'today') return days[today] || 0;
+  if (tab === 'month') return sumDays(days, today, 30);
+  if (tab === 'streak') return streakInfo(days, today).cur;
+  return sumDays(days, today, 7);
+}
+function cleanNick(s, fallback) {
+  let n = String(s == null ? '' : s).replace(/[<>&"'`\\\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (!n) n = String(fallback || '').replace(/[<>&"'`\\\u0000-\u001f]/g, '').trim().split(/\s+/)[0].slice(0, 20);
+  return n || 'শিক্ষার্থী';
+}
+// docs: [{_id, days, pub, nick}]. যাদের মান ০ তারা তালিকায় ধরা হয় না (নিজেরটা ছাড়া)।
+function rankBoard(docs, tab, today, myId, topN) {
+  topN = topN || 20;
+  const rows = [];
+  docs.forEach(d => { const v = rankValue(d.days, tab, today); if (v > 0 || d._id === myId) rows.push({ id: d._id, v, pub: !!d.pub, nick: d.nick || '' }); });
+  rows.sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  let prev = null, rk = 0;
+  rows.forEach((r, i) => { if (r.v !== prev) { rk = i + 1; prev = r.v; } r.rank = rk; });
+  const total = rows.filter(r => r.v > 0).length;
+  const shape = r => ({ rank: r.rank, v: r.v, me: r.id === myId, name: (r.pub || r.id === myId) ? r.nick : '', hidden: !r.pub && r.id !== myId });
+  const mi = rows.findIndex(r => r.id === myId), mine = mi >= 0 ? rows[mi] : null;
+  const top = rows.filter(r => r.v > 0).slice(0, topN).map(shape);
+  let near = [];
+  if (mine && mine.v > 0 && mi >= topN) near = rows.slice(Math.max(topN, mi - 2), mi + 3).filter(r => r.v > 0).map(shape);
+  return { top, near, total, me: { rank: mine && mine.v > 0 ? mine.rank : null, v: mine ? mine.v : 0, pub: mine ? mine.pub : false, nick: mine ? mine.nick : '' } };
+}
+module.exports.rankDays = rankDays;
+module.exports.rankValue = rankValue;
+module.exports.rankBoard = rankBoard;
+module.exports.cleanNick = cleanNick;
+module.exports.TABS = TABS;
