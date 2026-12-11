@@ -71,7 +71,8 @@ app.post('/api/signup', wrap(async (req, res) => {
   if (!name || !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'নাম ও সঠিক ইমেইল দিন' });
   if (pw.length < 6) return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে' });
   const salt = crypto.randomBytes(16).toString('hex');
-  const user = { _id: crypto.randomBytes(8).toString('hex'), name, email, salt, hash: hashPw(pw, salt) };
+  const clean = v => String(v || '').replace(/[<>&"'`\\\u0000-\u001f]/g, '').trim().slice(0, 40);
+  const user = { _id: crypto.randomBytes(8).toString('hex'), name, email, salt, hash: hashPw(pw, salt), cls: clean(req.body.cls), grp: clean(req.body.grp) };
   try {
     await users.insertOne(user);
   } catch (e) {
