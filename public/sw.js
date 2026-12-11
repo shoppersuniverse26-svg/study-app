@@ -1,5 +1,5 @@
 // StudyTrack service worker: শুধু স্থির ফাইল জমা রাখে, ব্যক্তিগত ডেটা (/api) কখনো জমা রাখে না
-const V = 'studytrack-v8';
+const V = 'studytrack-v9';
 const ASSETS = ['/login.html', '/logo.png', '/emblem.png', '/icon-192.png', '/icon-64.png', '/icon-512.png', '/manifest.json'];
 
 self.addEventListener('install', e => {
