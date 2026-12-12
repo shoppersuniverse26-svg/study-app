@@ -220,13 +220,13 @@ function meter(){
   else if(pw){h.textContent=sc<=1?E.weak:sc===2?E.mid:E.strong;h.className='hint'}
   else{h.textContent='';h.className='hint'}
 }
-function post(url,body,btn,errEl){
+function post(url,body,btn,errEl,dest){
   btn.disabled=true;btn.classList.add('load');
   fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
   .then(function(x){
     if(x.ok){var l=btn.querySelector('.lbl');btn.classList.remove('load');btn.classList.add('done');l.textContent='✓';l.style.display='block';
-      document.body.style.transition='opacity .45s';document.body.style.opacity='0';setTimeout(function(){location.href='/'},420)}
+      document.body.style.transition='opacity .45s';document.body.style.opacity='0';setTimeout(function(){location.href=dest||'/'},420)}
     else{errEl.textContent=x.j.error||T[lang].e.oops;btn.disabled=false;btn.classList.remove('load')}
   })
   .catch(function(){errEl.textContent=T[lang].e.net;btn.disabled=false;btn.classList.remove('load')});
@@ -245,7 +245,7 @@ function submitReg(ev){
   if(!/^\S+@\S+\.\S+$/.test(e)){bad('rEmail',$('err2'),E.mail);return false}
   if(p.length<6){bad('rPw',$('err2'),E.short);return false}
   if(p!==p2){bad('rPw2',$('err2'),E.mism);return false}
-  post('/api/signup',{name:n,email:e,password:p,cls:$('rCls').value,grp:$('rGrp').value},$('goR'),$('err2'));return false;
+  post('/api/signup',{name:n,email:e,password:p,cls:$('rCls').value,grp:$('rGrp').value},$('goR'),$('err2'),'/tour.html');return false;
 }
 setLang(lang);
 if(location.hash==='#register'){$('vLogin').classList.remove('show','in');$('vReg').classList.add('show','in');cur='reg'}

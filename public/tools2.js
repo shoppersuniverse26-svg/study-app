@@ -1407,6 +1407,8 @@ addAfter('হিসাব ও সঙ্গী','rep',{id:'score',t:'নম্ব
 addAfter('হিসাব ও সঙ্গী','score',{id:'habit',t:'পড়ার অভ্যাস',ic:'habit',go:"openPage('pgHabit')",sub:function(){return 'তোমার পড়ার ধরন ও পরামর্শ'}});
 addAfter('হিসাব ও সঙ্গী','bdg',{id:'rank',t:'সবার র‍্যাংক',ic:'rank',go:"openPage('pgRank')",sub:function(){return RK.menu&&RK.menu.rank?'তোমার অবস্থান #'+bn(RK.menu.rank):'সব ব্যবহারকারীর মধ্যে তোমার অবস্থান'}});
 addAfter('হিসাব ও সঙ্গী','fr',{id:'room',t:'স্টাডি রুম',ic:'room',go:"openPage('pgRoom')",sub:function(){if(RM.list&&RM.list.length){var s=RM.list.reduce(function(a,r){return a+r.studying},0);return bn(RM.list.length)+'টি রুম, এখন '+bn(s)+' জন পড়ছে'}return 'বন্ধুদের সাথে একসাথে পড়ো'}});
+IC.tour='<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>';
+addAfter('হিসাব ও সঙ্গী','room',{id:'tour',t:'অ্যাপ ট্যুর',ic:'tour',go:"location.href='/tour.html'",sub:function(){return 'অ্যাপের সব ফিচারের পরিচিতি আবার দেখো'}});
 var _buildMenu3=buildMenu;
 buildMenu=function(){_buildMenu3();var m=$('menuBody');if(m)m.insertAdjacentHTML('afterbegin','<div id="menuTop"></div>');renderMenuTop()};
 function renderMenuTop(){
