@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { MongoClient } = require('mongodb');
 const { createPushService, localParts } = require('./notify');
 const social = require('./social');
+const admin = require('./admin');
 let webpush = null;
 try { webpush = require('web-push'); } catch (e) { console.warn('web-push পাওয়া যায়নি, পুশ নোটিফিকেশন বন্ধ থাকবে'); }
 
@@ -19,6 +20,8 @@ if (!MONGODB_URI) {
 }
 
 const client = new MongoClient(MONGODB_URI);
+const ADMINS = admin.adminEmails(process.env.ADMIN_EMAIL);
+const disabledIds = new Set();
 let users, studies, shares, friends, ranks, rooms, pushSvc = null;
 const todayOf = () => localParts(new Date(), 'Asia/Dhaka').date;
 // সহজ রেট-লিমিট: ইউজার প্রতি মিনিটে কয়েকবার
@@ -52,6 +55,7 @@ function setCookie(res, token, maxAge) {
 function auth(req, res, next) {
   const uid = readToken(getCookie(req, 'token'));
   if (!uid) return res.status(401).json({ error: 'লগইন করুন' });
+  if (disabledIds.has(uid)) { setCookie(res, '', 0); return res.status(403).json({ error: 'এই অ্যাকাউন্ট বন্ধ করা হয়েছে' }); }
   req.uid = uid; next();
 }
 // কোনো এরর হলে সার্ভার যেন বন্ধ না হয়ে যায়
@@ -72,7 +76,7 @@ app.post('/api/signup', wrap(async (req, res) => {
   if (pw.length < 6) return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে' });
   const salt = crypto.randomBytes(16).toString('hex');
   const clean = v => String(v || '').replace(/[<>&"'`\\\u0000-\u001f]/g, '').trim().slice(0, 40);
-  const user = { _id: crypto.randomBytes(8).toString('hex'), name, email, salt, hash: hashPw(pw, salt), cls: clean(req.body.cls), grp: clean(req.body.grp) };
+  const user = { _id: crypto.randomBytes(8).toString('hex'), name, email, salt, hash: hashPw(pw, salt), cls: clean(req.body.cls), grp: clean(req.body.grp), created: Date.now() };
   try {
     await users.insertOne(user);
   } catch (e) {
@@ -88,6 +92,8 @@ app.post('/api/login', wrap(async (req, res) => {
   const pw = String(req.body.password || '');
   const u = await users.findOne({ email });
   if (!u || hashPw(pw, u.salt) !== u.hash) return res.status(400).json({ error: 'ইমেইল বা পাসওয়ার্ড ভুল' });
+  if (u.disabled) return res.status(403).json({ error: 'এই অ্যাকাউন্ট বন্ধ করা হয়েছে' });
+  users.updateOne({ _id: u._id }, { $set: { last: Date.now() } }).catch(() => {});
   setCookie(res, makeToken(u._id), 2592000);
   res.json({ ok: true });
 }));
@@ -371,6 +377,97 @@ app.get('/api/room/:code', auth, wrap(async (req, res) => {
   res.json({ code, name: r.name, owner: r.owner === req.uid, members });
 }));
 
+
+// ---------- অ্যাডমিন বক্স (শুধু ADMIN_EMAIL-এর ইমেইলের মালিক) ----------
+async function adminOnly(req, res, next) {
+  try {
+    const u = await users.findOne({ _id: req.uid }, { projection: { email: 1 } });
+    if (!admin.isAdminUser(u, ADMINS)) return res.status(403).json({ error: 'অনুমতি নেই' });
+    next();
+  } catch (e) { console.error(e); res.status(500).json({ error: 'সার্ভারে সমস্যা হয়েছে' }); }
+}
+app.get('/api/admin/me', auth, wrap(async (req, res) => {
+  const u = await users.findOne({ _id: req.uid }, { projection: { email: 1 } });
+  res.json({ admin: admin.isAdminUser(u, ADMINS) });
+}));
+const USER_PROJ = { name: 1, email: 1, cls: 1, grp: 1, created: 1, last: 1, disabled: 1 };
+app.get('/api/admin/summary', auth, adminOnly, wrap(async (req, res) => {
+  const all = await users.find({}, { projection: USER_PROJ }).toArray();
+  rankCache = null;
+  res.json(admin.summary(all, await rankDocs(), todayOf(), Date.now()));
+}));
+app.get('/api/admin/users', auth, adminOnly, wrap(async (req, res) => {
+  const all = await users.find({}, { projection: USER_PROJ }).toArray();
+  rankCache = null;
+  const rm = await rankDocs(), t = todayOf();
+  let rows = all.map(u => admin.userRow(u, rm.get(u._id), t));
+  const q = String(req.query.q || '').trim().toLowerCase().slice(0, 60), cls = String(req.query.cls || ''), grp = String(req.query.grp || '');
+  if (q) rows = rows.filter(r => (r.name + ' ' + r.email).toLowerCase().indexOf(q) >= 0);
+  if (cls) rows = rows.filter(r => r.cls === cls);
+  if (grp) rows = rows.filter(r => r.grp === grp);
+  const sorts = { new: (a, b) => (b.created || 0) - (a.created || 0), active: (a, b) => (b.last || 0) - (a.last || 0), study: (a, b) => b.totalSec - a.totalSec, week: (a, b) => b.weekSec - a.weekSec, name: (a, b) => a.name.localeCompare(b.name) };
+  rows.sort(sorts[String(req.query.sort)] || sorts.new);
+  const total = rows.length, page = Math.max(0, parseInt(req.query.page, 10) || 0), per = 25;
+  res.json({ total, page, per, rows: rows.slice(page * per, page * per + per) });
+}));
+app.get('/api/admin/user/:id', auth, adminOnly, wrap(async (req, res) => {
+  const id = String(req.params.id);
+  const u = await users.findOne({ _id: id }, { projection: USER_PROJ });
+  if (!u) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  const st = await studies.findOne({ _id: id }, { projection: { data: 1 } });
+  const rk = await ranks.findOne({ _id: id });
+  const pd = pushSvc ? await db_push().findOne({ _id: id }) : null;
+  const fr = await friends.countDocuments({ users: id, status: 'accepted' });
+  const rm = await rooms.countDocuments({ members: id });
+  const out = admin.userDetail(u, rk, st && st.data, pd, todayOf());
+  out.friends = fr; out.rooms = rm; out.isAdmin = admin.isAdminUser(u, ADMINS);
+  res.json(out);
+}));
+app.post('/api/admin/user/:id/disable', auth, adminOnly, wrap(async (req, res) => {
+  const id = String(req.params.id), on = !!(req.body && req.body.on);
+  const u = await users.findOne({ _id: id }, { projection: { email: 1 } });
+  if (!u) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  if (id === req.uid || admin.isAdminUser(u, ADMINS)) return res.status(400).json({ error: 'অ্যাডমিনকে বন্ধ করা যায় না' });
+  await users.updateOne({ _id: id }, { $set: { disabled: on } });
+  if (on) disabledIds.add(id); else disabledIds.delete(id);
+  res.json({ ok: true, disabled: on });
+}));
+app.post('/api/admin/user/:id/reset', auth, adminOnly, wrap(async (req, res) => {
+  const id = String(req.params.id);
+  const u = await users.findOne({ _id: id }, { projection: { email: 1 } });
+  if (!u) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  if (admin.isAdminUser(u, ADMINS) && id !== req.uid) return res.status(400).json({ error: 'অন্য অ্যাডমিনের পাসওয়ার্ড বদলানো যায় না' });
+  const pw = admin.tempPassword(crypto), salt = crypto.randomBytes(16).toString('hex');
+  await users.updateOne({ _id: id }, { $set: { salt, hash: hashPw(pw, salt) } });
+  res.json({ ok: true, password: pw });
+}));
+app.delete('/api/admin/user/:id', auth, adminOnly, wrap(async (req, res) => {
+  const id = String(req.params.id);
+  const u = await users.findOne({ _id: id }, { projection: { email: 1 } });
+  if (!u) return res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি' });
+  if (id === req.uid || admin.isAdminUser(u, ADMINS)) return res.status(400).json({ error: 'অ্যাডমিনকে মোছা যায় না' });
+  await Promise.all([
+    users.deleteOne({ _id: id }), studies.deleteOne({ _id: id }), ranks.deleteOne({ _id: id }), shares.deleteOne({ _id: id }),
+    friends.deleteMany({ users: id }), rooms.updateMany({ members: id }, { $pull: { members: id } }),
+    pushSvc ? db_push().deleteOne({ _id: id }) : Promise.resolve()
+  ]);
+  await rooms.deleteMany({ members: { $size: 0 } });
+  disabledIds.delete(id); rankCache = null;
+  res.json({ ok: true });
+}));
+app.get('/api/admin/export.csv', auth, adminOnly, wrap(async (req, res) => {
+  const all = await users.find({}, { projection: USER_PROJ }).toArray();
+  rankCache = null;
+  const rm = await rankDocs(), t = todayOf();
+  const rows = all.map(u => admin.userRow(u, rm.get(u._id), t)).sort((a, b) => (b.created || 0) - (a.created || 0));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="studytrack-users-' + t + '.csv"');
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(admin.toCsv(rows));
+}));
+let _pushCol = null;
+function db_push() { return _pushCol; }
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = process.env.PORT || 3000;
@@ -382,6 +479,9 @@ client.connect().then(async () => {
   friends = db.collection('friends');
   ranks = db.collection('ranks');
   rooms = db.collection('rooms');
+  _pushCol = db.collection('push');
+  (await users.find({ disabled: true }, { projection: { _id: 1 } }).toArray()).forEach(d => disabledIds.add(d._id));
+  if (!ADMINS.length) console.warn('ADMIN_EMAIL সেট করা নেই, তাই অ্যাডমিন বক্স বন্ধ থাকবে');
   await users.createIndex({ email: 1 }, { unique: true });
   await users.createIndex({ friendCode: 1 }, { unique: true, sparse: true });
   await shares.createIndex({ token: 1 });
