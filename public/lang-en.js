@@ -126,4 +126,5 @@ for(var k5 in LX5)LX[k5]=LX5[k5];
 var LX6={"বাকি অধ্যায় ": "Chapters left: ", ", আজ লক্ষ্য ": ", today's target: ", "জন ব্যবহারকারী": "users", "সেরা ": "Top ", "আগের সপ্তাহ": "Previous week", "রুমের নাম, যেমন: এইচএসসি ব্যাচ": "Room name, e.g. HSC batch", "রুমের নাম": "Room name", "রুমের কোড": "Room code"};
 for(var k6 in LX6)LX[k6]=LX6[k6];
 LXE['পড়ুন']='Study';
-LX['অ্যাপ ট্যুর']='App tour';LX['অ্যাপের সব ফিচারের পরিচিতি আবার দেখো']='Watch the intro to all features again';
+LX['অ্যাপ ট্যুর']='App tour';LX['অ্যাডমিন বক্স']='Admin box';LX['ব্যবহারকারী, সারসংক্ষেপ ও ব্যবস্থাপনা']='Users, summary and management';
+LX['অ্যাপের সব ফিচারের পরিচিতি আবার দেখো']='Watch the intro to all features again';

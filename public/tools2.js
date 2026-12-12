@@ -1468,6 +1468,20 @@ onStart=function(){
   loadRank();
   try{chalSync(true)}catch(e){}
   renderMore();
+  adminCheck();
 };
+// মালিকের জন্য অ্যাডমিন বক্সের মেনু (শুধু অ্যাডমিন হলে দেখা যায়)
+IC.admin='<path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>';
+function adminCheck(){
+  try{
+    fetch('/api/admin/me',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      if(!j||!j.admin)return;
+      var g=grp('হিসাব ও সঙ্গী');
+      if(!g.items.some(function(x){return x.id==='admin'}))
+        addAfter('হিসাব ও সঙ্গী','tour',{id:'admin',t:'অ্যাডমিন বক্স',ic:'admin',go:"location.href='/admin.html'",sub:function(){return 'ব্যবহারকারী, সারসংক্ষেপ ও ব্যবস্থাপনা'}});
+      try{renderMore()}catch(e){}
+    }).catch(function(){});
+  }catch(e){}
+}
 // চালু করা
 if(window.boot)boot();
