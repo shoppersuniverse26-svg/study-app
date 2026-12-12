@@ -1457,6 +1457,13 @@ function buildPages3(){
 }
 var _onStart3=onStart;
 onStart=function(){
+  try{
+    if(!localStorage.getItem('st-tour-done')){
+      var emp=!(D.subjects&&D.subjects.length)&&!(D.sessions&&D.sessions.length)&&!(D.exams&&D.exams.length);
+      if(!emp)localStorage.setItem('st-tour-done','1');
+      else if(!sessionStorage.getItem('st-tour-asked')){sessionStorage.setItem('st-tour-asked','1');location.href='/tour.html';return}
+    }
+  }catch(e){}
   _onStart3();buildPages3();extendSettings3();pfRestore();roomsInit();
   loadRank();
   try{chalSync(true)}catch(e){}
