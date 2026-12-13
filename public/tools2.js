@@ -1411,6 +1411,31 @@ IC.tour='<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>';
 addAfter('হিসাব ও সঙ্গী','room',{id:'tour',t:'অ্যাপ ট্যুর',ic:'tour',go:"location.href='/tour.html'",sub:function(){return 'অ্যাপের সব ফিচারের পরিচিতি আবার দেখো'}});
 var _buildMenu3=buildMenu;
 buildMenu=function(){_buildMenu3();var m=$('menuBody');if(m)m.insertAdjacentHTML('afterbegin','<div id="menuTop"></div>');renderMenuTop()};
+// অ্যাডমিন বক্সের বিশেষ নকশা: ঘোরা আলোর ধার, ঝলক, জ্বলজ্বলে আইকন
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+  '@property --adang{syntax:"<angle>";inherits:false;initial-value:0deg}'+
+  '.mi.mi-admin{position:relative;overflow:hidden;isolation:isolate;border:2px solid transparent;color:#fff;'+
+   'background:linear-gradient(135deg,#071a5e,#0f3290 55%,#0a2470) padding-box,conic-gradient(from var(--adang),#27d3ff,#f5b82e,#8a5cff,#27d3ff) border-box;'+
+   'animation:adSpin 4.5s linear infinite,adGlow 2.8s ease-in-out infinite;margin:14px 0}'+
+  '.mi.mi-admin::before{content:"";position:absolute;top:-30%;bottom:-30%;left:-40%;width:28%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:adShine 3.6s ease-in-out infinite;z-index:1;pointer-events:none}'+
+  '.mi.mi-admin::after{content:"মালিক";position:absolute;top:0;right:0;font-size:11px;font-weight:700;letter-spacing:.3px;color:#2b1a00;background:linear-gradient(90deg,#f5b82e,#ffd86b);padding:2px 12px 3px;border-radius:0 12px 0 12px;box-shadow:0 0 12px rgba(245,184,46,.8);z-index:2}'+
+  '.mi.mi-admin .ic{position:relative;z-index:2;background:linear-gradient(135deg,#1558ff,#27d3ff);box-shadow:0 0 18px 2px rgba(39,211,255,.8);animation:adBob 3s ease-in-out infinite}'+
+  '.mi.mi-admin .ic svg{stroke:#fff}'+
+  '.mi.mi-admin .t{position:relative;z-index:2}'+
+  '.mi.mi-admin .t b{color:#fff;text-shadow:0 0 14px rgba(39,211,255,.8)}'+
+  '.mi.mi-admin .t span{color:#bcd6ff}.mi.mi-admin .ar{position:relative;z-index:2;color:#ffd86b;animation:adArr 1.4s ease-in-out infinite}'+
+  '@keyframes adSpin{to{--adang:360deg}}'+
+  '@keyframes adGlow{0%,100%{box-shadow:0 0 14px rgba(39,211,255,.45),0 0 30px rgba(245,184,46,.18)}50%{box-shadow:0 0 26px rgba(39,211,255,.8),0 0 54px rgba(245,184,46,.4)}}'+
+  '@keyframes adShine{0%,55%{left:-40%}100%{left:130%}}'+
+  '@keyframes adBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}'+
+  '@keyframes adArr{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}'+
+  '@media (prefers-reduced-motion:reduce){.mi.mi-admin,.mi.mi-admin::before,.mi.mi-admin .ic,.mi.mi-admin .ar{animation:none}}';
+  document.head.appendChild(st);
+})();
+var _buildMenuAd=buildMenu;
+buildMenu=function(){_buildMenuAd();var b=document.querySelector('#menuBody .mi[onclick*="admin.html"]');if(b)b.classList.add('mi-admin')};
 function renderMenuTop(){
   var e=$('menuTop');if(!e)return;
   var L=S().chalOn===false?[]:chalToday(),dn=L.filter(function(c){return c.done}).length;
