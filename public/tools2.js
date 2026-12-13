@@ -1479,7 +1479,7 @@ function adminCheck(){
       var g=grp('হিসাব ও সঙ্গী');
       if(!g.items.some(function(x){return x.id==='admin'}))
         addAfter('হিসাব ও সঙ্গী','tour',{id:'admin',t:'অ্যাডমিন বক্স',ic:'admin',go:"location.href='/admin.html'",sub:function(){return 'ব্যবহারকারী, সারসংক্ষেপ ও ব্যবস্থাপনা'}});
-      try{renderMore()}catch(e){}
+      try{buildMenu();renderMore()}catch(e){}
     }).catch(function(){});
   }catch(e){}
 }
