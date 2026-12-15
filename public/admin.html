@@ -41,6 +41,7 @@ body{margin:0;font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);
 .tabs{display:flex;gap:6px;margin:18px 0 18px;padding:5px;border-radius:26px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(14px);width:max-content;max-width:100%;overflow-x:auto;position:relative;animation:drop .7s .1s cubic-bezier(.2,.9,.25,1) both}
 .tabs button{position:relative;z-index:1;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;font-size:15px;padding:9px 20px;border-radius:21px;cursor:pointer;white-space:nowrap;transition:color .25s}
 .tabs button.on{color:#fff}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{white-space:nowrap;flex:0 0 auto}
 .tabs .pill{position:absolute;top:5px;bottom:5px;border-radius:21px;background:linear-gradient(90deg,#1558ff,#22c4ff);box-shadow:0 6px 20px rgba(34,196,255,.4);transition:left .35s cubic-bezier(.3,.9,.3,1),width .35s cubic-bezier(.3,.9,.3,1)}
 
 /* কার্ড, আলো-ছোঁয়া */
@@ -171,7 +172,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
 
   <div id="app" class="hide">
     <nav class="tabs" id="tabs"><span class="pill" id="pill"></span>
-      <button class="on" data-t="sum">সারসংক্ষেপ</button><button data-t="usr">ব্যবহারকারী</button><button data-t="exp">ডেটা নামানো</button></nav>
+      <button class="on" data-t="sum">সারসংক্ষেপ</button><button data-t="usr">ব্যবহারকারী</button><button data-t="fbk">মতামত</button><button data-t="exp">ডেটা নামানো</button></nav>
 
     <!-- সারসংক্ষেপ -->
     <section class="sec on" id="sum">
@@ -199,6 +200,17 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offse
         <div class="ur h"><span>ব্যবহারকারী</span><span>শ্রেণি</span><span>যোগ দিয়েছে</span><span>শেষ সক্রিয়</span><span>মোট পড়া</span><span>স্ট্রিক</span></div>
         <div id="list"></div></div></div>
       <div class="pg"><button class="ib" id="pv">‹ আগের</button><span id="pn"></span><button class="ib" id="nx">পরের ›</button></div>
+    </section>
+
+    <!-- মতামত -->
+    <section class="sec" id="fbk">
+      <div class="stats" id="fbStats"></div>
+      <div class="row2">
+        <div class="c rise" style="--i:2"><div class="pd"><h3>কোন ফিচার সবাই চায়</h3><div class="sub">ভোট বেশি পাওয়া আগে</div><div class="dist" id="fbVotes"></div></div></div>
+        <div class="c rise" style="--i:3"><div class="pd"><h3>কেমন মতামত এসেছে</h3><div class="sub">ধরন অনুযায়ী</div><div class="dist" id="fbTypes"></div></div></div>
+      </div>
+      <div class="tool"><select id="fbSt"><option value="">সব</option><option value="new" selected>নতুন</option><option value="done">দেখা হয়েছে</option></select></div>
+      <div id="fbList"></div>
     </section>
 
     <!-- ডেটা নামানো -->
@@ -257,7 +269,7 @@ function pill(){var b=document.querySelector('#tabs button.on');if(!b)return;var
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){
   document.querySelectorAll('#tabs button').forEach(function(x){x.classList.toggle('on',x===b)});
   document.querySelectorAll('.sec').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.t)});
-  tabNow=b.dataset.t;pill();if(tabNow==='usr'&&!loaded.usr)loadUsers();
+  tabNow=b.dataset.t;pill();if(tabNow==='usr'&&!loaded.usr)loadUsers();if(tabNow==='fbk')loadFb();
 }});
 window.addEventListener('resize',pill);
 
@@ -371,6 +383,33 @@ async function delUser(){
     $('mN').onclick=closeMd;var t=$('mT'),y=$('mY');t.oninput=function(){var ok=t.value.trim()==='মুছুন';y.disabled=!ok;y.style.opacity=ok?1:.5};
     y.onclick=async function(){this.disabled=true;try{await api('/api/admin/user/'+encodeURIComponent(u.id),{method:'DELETE'});closeMd();closeDr();toast('অ্যাকাউন্ট মুছে ফেলা হয়েছে');loaded.usr&&loadUsers();loadSum()}catch(e){closeMd();toast(e.message)}}})
 }
+
+/* মতামত */
+var FBW={playstore:'প্লে স্টোর অ্যাপ',quiz:'কুইজ প্রতিযোগিতা',teacher:'শিক্ষকের জন্য ক্লাস মোড',voice:'ভয়েস নোট',photo:'ছবি দিয়ে নোট',pdf:'PDF নোট রাখা',offline:'নেট ছাড়া চালানো',widget:'ফোনের হোম স্ক্রিনে উইজেট',ai:'প্রশ্ন বানিয়ে দেওয়া',group:'বড় গ্রুপ স্টাডি',lang:'আরও ভাষা',dark:'আরও থিম'};
+var FBT={idea:'নতুন আইডিয়া',problem:'সমস্যা',praise:'ভালো লেগেছে',other:'অন্যান্য'};
+function fbDist(el,o,names){var k=Object.keys(o).sort(function(a,b){return o[b]-o[a]}),mx=o[k[0]]||1;
+  el.innerHTML=k.length?k.map(function(n){return '<div class="d"><label title="'+esc(names[n]||n)+'">'+esc(names[n]||n)+'</label><div class="tr"><i data-w="'+Math.round(o[n]/mx*100)+'"></i></div><b>'+bn(o[n])+'</b></div>'}).join(''):'<div class="empty">এখনো কিছু আসেনি</div>';
+  setTimeout(function(){el.querySelectorAll('i').forEach(function(i){i.style.width=i.dataset.w+'%'})},120)}
+function stars(n){var o='';for(var i=1;i<=5;i++)o+=i<=n?'★':'☆';return o}
+async function loadFb(){
+  var d;try{d=await api('/api/admin/feedback?status='+encodeURIComponent($('fbSt').value))}catch(e){toast(e.message);return}
+  var st=d.stats;
+  $('fbStats').innerHTML=[['মোট মতামত',bn(st.total)],['নতুন',bn(st.fresh)],['তারার গড়',st.ratingN?bn(st.avg)+' / ৫':'—'],['তারা দিয়েছেন',bn(st.ratingN)+' জন']].map(function(x,i){return '<div class="c st '+['','g','o','p'][i]+' rise" style="--i:'+i+'"><div class="ic">'+svg(['u','n','a','t'][i])+'</div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join('');
+  fbDist($('fbVotes'),st.votes,FBW);fbDist($('fbTypes'),st.byType,FBT);
+  $('fbList').innerHTML=d.list.length?d.list.map(function(f,i){
+    var dt=new Date(f.at).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'});
+    return '<div class="c rise fbi" style="--i:'+Math.min(i,8)+';margin-bottom:12px"><div class="pd">'+
+     '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>'+esc(f.name||'অজানা')+'</b><span style="color:var(--mute);font-size:13px">'+esc(f.cls)+'</span><span class="tg">'+esc(FBT[f.type]||f.type)+'</span>'+(f.rating?'<span style="color:#f5b83d;letter-spacing:2px">'+stars(f.rating)+'</span>':'')+'<span style="margin-left:auto;color:var(--mute);font-size:12.5px">'+esc(dt)+'</span></div>'+
+     (f.text?'<p style="margin:10px 0 0;white-space:pre-wrap;word-break:break-word;line-height:1.55">'+esc(f.text)+'</p>':'')+
+     (f.wants.length?'<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">'+f.wants.map(function(w){return '<span class="tg">'+esc(FBW[w]||w)+'</span>'}).join('')+'</div>':'')+
+     (f.email?'<div style="margin-top:8px;font-size:13px;color:var(--mute)">উত্তর চান: <a href="mailto:'+esc(f.email)+'" style="color:inherit">'+esc(f.email)+'</a></div>':'')+
+     '<div style="margin-top:12px;display:flex;gap:8px"><button class="ib" data-a="st" data-id="'+esc(f.id)+'" data-s="'+(f.status==='done'?'new':'done')+'">'+(f.status==='done'?'আবার নতুন করুন':'দেখা হয়েছে')+'</button><button class="ib" data-a="del" data-id="'+esc(f.id)+'">মুছুন</button></div></div></div>'}).join(''):'<div class="c"><div class="pd"><div class="empty">এই তালিকায় কিছু নেই</div></div></div>';
+  $('fbList').querySelectorAll('button[data-a]').forEach(function(b){b.onclick=async function(){this.disabled=true;
+    try{if(b.dataset.a==='del'){if(!confirm('এই মতামত মুছবেন?')){this.disabled=false;return}await api('/api/admin/feedback/'+encodeURIComponent(b.dataset.id),{method:'DELETE'})}
+      else await api('/api/admin/feedback/'+encodeURIComponent(b.dataset.id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:b.dataset.s})});
+      loadFb()}catch(e){toast(e.message);this.disabled=false}}});
+}
+$('fbSt').onchange=loadFb;
 $('rf').onclick=function(){$('rf').firstElementChild.style.transition='transform .6s';$('rf').firstElementChild.style.transform='rotate(360deg)';setTimeout(function(){$('rf').firstElementChild.style.transform='';$('rf').firstElementChild.style.transition='none'},650);loadSum();if(loaded.usr)loadUsers();toast('নতুন করে আনা হয়েছে')};
 
 (async function(){

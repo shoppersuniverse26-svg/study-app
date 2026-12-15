@@ -385,6 +385,7 @@ u.x{background:#e5484d}u.t{background:#f5b82e}u.r{background:#12a37a}u.g{backgro
         <label class="swrow"><span class="l">পোমোডোরো শেষ হলে</span><span class="sw"><input type="checkbox" data-s="nPomo"><i></i></span></label>
         <label class="swrow"><span class="l">দৈনিক পড়ার রিমাইন্ডার</span><input type="time" data-s="dailyTime" aria-label="সময়"><span class="sw"><input type="checkbox" data-s="nDaily"><i></i></span></label>
         <label class="swrow"><span class="l">রুটিন শুরুর আগে</span><select data-s="routineLead" data-num="1" aria-label="কত মিনিট আগে"><option value="0">ঠিক সময়ে</option><option value="5">৫ মিনিট আগে</option><option value="10">১০ মিনিট আগে</option><option value="15">১৫ মিনিট আগে</option></select><span class="sw"><input type="checkbox" data-s="nRoutine"><i></i></span></label>
+        <label class="swrow"><span class="l">ক্লাসের আগে (১০ মিনিট)</span><span class="sw"><input type="checkbox" data-s="nClass"><i></i></span></label>
         <div class="swrow"><span class="l">সকালের রিমাইন্ডার</span><input type="time" data-s="morning" aria-label="সময়"></div>
         <label class="swrow"><span class="l">&nbsp;&nbsp;রিভিশন</span><span class="sw"><input type="checkbox" data-s="nRev"><i></i></span></label>
         <label class="swrow"><span class="l">&nbsp;&nbsp;পরীক্ষা (৩ দিন, ১ দিন আগে ও দিনে)</span><span class="sw"><input type="checkbox" data-s="nExam"><i></i></span></label>
@@ -638,7 +639,7 @@ u.x{background:#e5484d}u.t{background:#f5b82e}u.r{background:#12a37a}u.g{backgro
 <script>
 // ---------- ডেটা (সার্ভারে প্রত্যেক ব্যবহারকারীর আলাদা করে জমা হয়) ----------
 var D={subjects:[],sessions:[],exams:[],routine:[],routineDone:{},revisions:[],tasks:[],notes:[],chapters:[],cards:[],mistakes:[],classes:[],stat:{rev:0},notifs:[],settings:{},goal:240,goalDay:'',tmode:'free',tpreset:'25-5',timer:null};
-var DS={lang:'bn',sound:true,tone:'bell',vol:0.7,vibrate:true,theme:'auto',pf:20,pb:5,notif:false,nPomo:true,nDaily:true,dailyTime:'18:00',nRoutine:true,routineLead:5,nRev:true,nExam:true,nTask:true,morning:'08:00',nStreak:true,streakTime:'21:00'};
+var DS={lang:'bn',sound:true,tone:'bell',vol:0.7,vibrate:true,theme:'auto',pf:20,pb:5,notif:false,nPomo:true,nDaily:true,dailyTime:'18:00',nRoutine:true,routineLead:5,nClass:true,nRev:true,nExam:true,nTask:true,morning:'08:00',nStreak:true,streakTime:'21:00'};
 function S(){return Object.assign({},DS,D.settings||{})}
 var saveTimer=null;
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){
@@ -1522,5 +1523,6 @@ window.addEventListener('load',function(){setTimeout(boot,0)});
 </script>
 <script src="tools2.js"></script>
 <script src="tools3.js"></script>
+<script src="tools4.js"></script>
 </body>
 </html>
