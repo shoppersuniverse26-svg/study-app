@@ -22,7 +22,7 @@ if (!MONGODB_URI) {
 const client = new MongoClient(MONGODB_URI);
 const ADMINS = admin.adminEmails(process.env.ADMIN_EMAIL);
 const disabledIds = new Set();
-let users, studies, shares, friends, ranks, rooms, pushSvc = null;
+let users, studies, shares, friends, ranks, rooms, feedback, pushSvc = null;
 const todayOf = () => localParts(new Date(), 'Asia/Dhaka').date;
 // সহজ রেট-লিমিট: ইউজার প্রতি মিনিটে কয়েকবার
 const hits = new Map();
@@ -488,7 +488,7 @@ app.delete('/api/admin/user/:id', auth, adminOnly, wrap(async (req, res) => {
   if (id === req.uid || admin.isAdminUser(u, ADMINS)) return res.status(400).json({ error: 'অ্যাডমিনকে মোছা যায় না' });
   await Promise.all([
     users.deleteOne({ _id: id }), studies.deleteOne({ _id: id }), ranks.deleteOne({ _id: id }), shares.deleteOne({ _id: id }),
-    friends.deleteMany({ users: id }), rooms.updateMany({ members: id }, { $pull: { members: id } }),
+    friends.deleteMany({ users: id }), feedback.deleteMany({ uid: id }), rooms.updateMany({ members: id }, { $pull: { members: id } }),
     pushSvc ? db_push().deleteOne({ _id: id }) : Promise.resolve()
   ]);
   await rooms.deleteMany({ members: { $size: 0 } });
@@ -510,6 +510,42 @@ function db_push() { return _pushCol; }
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+
+// ---------- মতামত বা ফিডব্যাক ----------
+const FB_TYPES = ['idea', 'problem', 'praise', 'other'];
+const FB_WANTS = ['playstore', 'quiz', 'teacher', 'voice', 'photo', 'pdf', 'offline', 'widget', 'ai', 'group', 'lang', 'dark'];
+app.post('/api/feedback', auth, wrap(async (req, res) => {
+  if (limited('fb:' + req.uid, 3)) return res.status(429).json({ error: 'একটু পরে আবার পাঠান' });
+  const b = req.body || {};
+  const type = FB_TYPES.includes(b.type) ? b.type : 'idea';
+  const text = String(b.text || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 1000);
+  const rating = Math.max(0, Math.min(5, Math.round(+b.rating || 0)));
+  const wants = (Array.isArray(b.wants) ? b.wants : []).filter(w => FB_WANTS.includes(w)).filter((w, i, a) => a.indexOf(w) === i);
+  if (!text && !rating && !wants.length) return res.status(400).json({ error: 'কিছু লিখুন, তারা দিন বা পছন্দ বেছে নিন' });
+  const since = Date.now() - 864e5;
+  if ((await feedback.countDocuments({ uid: req.uid, at: { $gt: since } })) >= 10) return res.status(429).json({ error: 'আজ অনেকগুলো পাঠানো হয়েছে, কাল আবার পাঠান' });
+  const u = await users.findOne({ _id: req.uid }, { projection: { name: 1, email: 1, cls: 1 } });
+  if (!u) return res.status(401).json({ error: 'লগইন করুন' });
+  const reply = !!b.reply;
+  await feedback.insertOne({ _id: crypto.randomBytes(8).toString('hex'), uid: req.uid, name: u.name || '', cls: u.cls || '', email: reply ? (u.email || '') : '', reply, type, rating, wants, text, at: Date.now(), status: 'new' });
+  res.json({ ok: true });
+}));
+app.get('/api/admin/feedback', auth, adminOnly, wrap(async (req, res) => {
+  const all = (await feedback.find({}, { limit: 3000 }).toArray()).sort((x, y) => (y.at || 0) - (x.at || 0));
+  const st = ['new', 'done'].includes(req.query.status) ? req.query.status : '';
+  const list = all.filter(f => !st || (f.status || 'new') === st).slice(0, 200).map(f => ({ id: f._id, name: f.name, cls: f.cls || '', email: f.email || '', type: f.type, rating: f.rating || 0, wants: f.wants || [], text: f.text || '', at: f.at, status: f.status || 'new' }));
+  res.json({ stats: admin.fbStats(all), list });
+}));
+app.post('/api/admin/feedback/:id', auth, adminOnly, wrap(async (req, res) => {
+  const status = req.body && req.body.status === 'done' ? 'done' : 'new';
+  await feedback.updateOne({ _id: String(req.params.id) }, { $set: { status } });
+  res.json({ ok: true });
+}));
+app.delete('/api/admin/feedback/:id', auth, adminOnly, wrap(async (req, res) => {
+  await feedback.deleteOne({ _id: String(req.params.id) });
+  res.json({ ok: true });
+}));
+
 const PORT = process.env.PORT || 3000;
 client.connect().then(async () => {
   const db = client.db('studyapp');
@@ -519,6 +555,7 @@ client.connect().then(async () => {
   friends = db.collection('friends');
   ranks = db.collection('ranks');
   rooms = db.collection('rooms');
+  feedback = db.collection('feedback');
   _pushCol = db.collection('push');
   (await users.find({ disabled: true }, { projection: { _id: 1 } }).toArray()).forEach(d => disabledIds.add(d._id));
   if (!ADMINS.length) console.warn('ADMIN_EMAIL সেট করা নেই, তাই অ্যাডমিন বক্স বন্ধ থাকবে');

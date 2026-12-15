@@ -3,7 +3,7 @@
 const DEFAULTS = {
   notif: false, nPomo: true,
   nDaily: true, dailyTime: '18:00',
-  nRoutine: true, routineLead: 5,
+  nRoutine: true, routineLead: 5, nClass: true,
   nRev: true, nExam: true, nTask: true, morning: '08:00',
   nStreak: true, streakTime: '21:00',
   nWater: false, waterGoal: 8, nSleep: false, bedTime: '23:00'
@@ -78,6 +78,17 @@ function minuteMessages(data, now, tz, sent) {
       const key = 'rt_' + r.id + '_' + today;
       if (due(start - (+S.routineLead || 0), key))
         out.push({ key, tag: 'rt' + r.id, title: 'রুটিন: ' + r.task, body: t12(r.from) + (r.to ? ' থেকে ' + t12(r.to) : '') + ' পর্যন্ত' });
+    });
+  }
+  if (S.nClass) {
+    const dow = new Date(today + 'T00:00:00Z').getUTCDay();
+    (data.classes || []).forEach(c => {
+      if (!c || +c.day !== dow) return;
+      const start = toMin(c.from, null); if (start == null) return;
+      const key = 'cl_' + c.id + '_' + today;
+      const lead = Math.max(+S.routineLead || 0, 10);
+      if (due(start - lead, key))
+        out.push({ key, tag: 'cl' + c.id, title: 'ক্লাস: ' + (c.title || c.sub || 'ক্লাস'), body: t12(c.from) + (c.to ? ' থেকে ' + t12(c.to) : '') + (c.room ? ' · রুম ' + c.room : '') });
     });
   }
   const morning = toMin(S.morning, 480);

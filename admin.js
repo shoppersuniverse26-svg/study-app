@@ -94,4 +94,15 @@ function tempPassword(crypto) {
   return s;
 }
 
-module.exports = { adminEmails, isAdminUser, userRow, summary, userDetail, csvCell, toCsv, tempPassword, dayOf };
+function fbStats(all) {
+  const votes = {}, byType = {}; let rs = 0, rn = 0, fresh = 0;
+  all.forEach(f => {
+    (f.wants || []).forEach(w => { votes[w] = (votes[w] || 0) + 1; });
+    byType[f.type] = (byType[f.type] || 0) + 1;
+    if (f.rating) { rs += f.rating; rn++; }
+    if ((f.status || 'new') === 'new') fresh++;
+  });
+  return { total: all.length, fresh, votes, byType, avg: rn ? Math.round(rs / rn * 10) / 10 : 0, ratingN: rn };
+}
+
+module.exports = { fbStats, adminEmails, isAdminUser, userRow, summary, userDetail, csvCell, toCsv, tempPassword, dayOf };
