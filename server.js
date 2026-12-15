@@ -68,6 +68,10 @@ const wrap = fn => (req, res) => fn(req, res).catch(e => {
 app.get('/health', (req, res) => res.send('ok'));
 
 // ---------- সাইন আপ / লগইন / লগআউট ----------
+// শ্রেণি ও বিভাগের অনুমোদিত তালিকা (login.html-এর তালিকার সাথে মিল রাখতে হবে)
+const CLASSES = ['৬ষ্ঠ–৮ম', 'নবম–দশম (এসএসসি)', 'একাদশ–দ্বাদশ (এইচএসসি)', 'ভর্তি প্রস্তুতি', 'বিশ্ববিদ্যালয়', 'অন্যান্য'];
+const GROUPS = ['বিজ্ঞান', 'মানবিক', 'ব্যবসায় শিক্ষা', 'অন্যান্য'];
+const userMeta = new Map(); // uid -> { cls, grp } (র‍্যাংকে শ্রেণি ধরে দেখানোর জন্য)
 app.post('/api/signup', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim().slice(0, 60);
   const email = String(req.body.email || '').trim().toLowerCase();
@@ -83,6 +87,7 @@ app.post('/api/signup', wrap(async (req, res) => {
     if (e.code === 11000) return res.status(400).json({ error: 'এই ইমেইল আগেই ব্যবহার করা হয়েছে' });
     throw e;
   }
+  userMeta.set(user._id, { cls: user.cls, grp: user.grp });
   setCookie(res, makeToken(user._id), 2592000);
   res.json({ ok: true });
 }));
@@ -103,7 +108,36 @@ app.post('/api/logout', (req, res) => { setCookie(res, '', 0); res.json({ ok: tr
 app.get('/api/me', auth, wrap(async (req, res) => {
   const u = await users.findOne({ _id: req.uid });
   if (!u) return res.status(401).json({ error: 'লগইন করুন' });
-  res.json({ name: u.name, email: u.email });
+  res.json({ name: u.name, email: u.email, cls: u.cls || '', grp: u.grp || '' });
+}));
+
+// নিজের নাম, শ্রেণি ও বিভাগ বদলানো
+app.post('/api/profile', auth, wrap(async (req, res) => {
+  if (limited('pf:' + req.uid, 20)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const b = req.body || {};
+  const set = {};
+  if (b.name != null) {
+    const name = String(b.name).replace(/[<>&"'`\\\u0000-\u001f]/g, '').trim().slice(0, 60);
+    if (!name) return res.status(400).json({ error: 'নাম খালি রাখা যায় না' });
+    set.name = name;
+  }
+  if (b.cls != null) {
+    const c = String(b.cls);
+    if (c && !CLASSES.includes(c)) return res.status(400).json({ error: 'শ্রেণি ঠিক নয়' });
+    set.cls = c;
+  }
+  if (b.grp != null) {
+    const g = String(b.grp);
+    if (g && !GROUPS.includes(g)) return res.status(400).json({ error: 'বিভাগ ঠিক নয়' });
+    set.grp = g;
+  }
+  if (!Object.keys(set).length) return res.status(400).json({ error: 'বদলানোর কিছু নেই' });
+  await users.updateOne({ _id: req.uid }, { $set: set });
+  const u = await users.findOne({ _id: req.uid }, { projection: { name: 1, cls: 1, grp: 1 } });
+  userMeta.set(req.uid, { cls: u.cls || '', grp: u.grp || '' });
+  await ranks.updateOne({ _id: req.uid }, { $set: { cls: u.cls || '', grp: u.grp || '' }, $setOnInsert: { pub: false } }, { upsert: true }).catch(() => {});
+  if (rankCache) { const d = rankCache.map.get(req.uid); if (d) { d.cls = u.cls || ''; d.grp = u.grp || ''; } }
+  res.json({ ok: true, name: u.name, cls: u.cls || '', grp: u.grp || '' });
 }));
 
 // ---------- প্রত্যেকের নিজস্ব স্টাডি ডেটা ----------
@@ -269,15 +303,16 @@ let rankCache = null;
 async function rankDocs() {
   if (rankCache && Date.now() - rankCache.t < 45000) return rankCache.map;
   const map = new Map();
-  const list = await ranks.find({}, { projection: { days: 1, pub: 1, nick: 1 } }).toArray();
+  const list = await ranks.find({}, { projection: { days: 1, pub: 1, nick: 1, cls: 1 } }).toArray();
   list.forEach(d => map.set(d._id, d));
   rankCache = { t: Date.now(), map };
   return map;
 }
 async function saveRank(uid, data) {
   const days = social.rankDays(data, todayOf());
-  await ranks.updateOne({ _id: uid }, { $set: { days, upd: Date.now() }, $setOnInsert: { pub: false } }, { upsert: true });
-  if (rankCache) { const d = rankCache.map.get(uid) || { _id: uid, pub: false }; d.days = days; rankCache.map.set(uid, d); }
+  const m = userMeta.get(uid) || {};
+  await ranks.updateOne({ _id: uid }, { $set: { days, upd: Date.now(), cls: m.cls || '', grp: m.grp || '' }, $setOnInsert: { pub: false } }, { upsert: true });
+  if (rankCache) { const d = rankCache.map.get(uid) || { _id: uid, pub: false }; d.days = days; d.cls = m.cls || ''; rankCache.map.set(uid, d); }
 }
 app.get('/api/rank', auth, wrap(async (req, res) => {
   if (limited('rk:' + req.uid, 40)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
@@ -287,8 +322,13 @@ app.get('/api/rank', auth, wrap(async (req, res) => {
     const st = await studies.findOne({ _id: req.uid }, { projection: { 'data.sessions': 1 } });
     map.set(req.uid, { _id: req.uid, pub: false, days: social.rankDays(st && st.data, todayOf()) });
   }
-  const b = social.rankBoard([...map.values()], tab, todayOf(), req.uid, 20);
-  const me = await users.findOne({ _id: req.uid }, { projection: { name: 1 } });
+  const me = await users.findOne({ _id: req.uid }, { projection: { name: 1, cls: 1 } });
+  const myCls = (me && me.cls) || '';
+  map.get(req.uid).cls = myCls;
+  const scope = req.query && req.query.scope === 'cls' && myCls ? 'cls' : 'all';
+  const pool = scope === 'cls' ? [...map.values()].filter(d => d.cls === myCls) : [...map.values()];
+  const b = social.rankBoard(pool, tab, todayOf(), req.uid, 20);
+  b.scope = scope; b.cls = myCls;
   b.me.defNick = social.cleanNick('', me && me.name);
   if (!b.me.nick) b.me.nick = b.me.defNick;
   b.top.concat(b.near).forEach(x => { if (x.me) x.name = b.me.nick; });
@@ -487,7 +527,11 @@ client.connect().then(async () => {
   await shares.createIndex({ token: 1 });
   await friends.createIndex({ users: 1 });
   await rooms.createIndex({ members: 1 });
-  backfillRanks().catch(e => console.error('backfillRanks', e.message));
+  (async () => {
+    (await users.find({}, { projection: { cls: 1, grp: 1 } }).toArray()).forEach(u => userMeta.set(u._id, { cls: u.cls || '', grp: u.grp || '' }));
+    await backfillRanks();
+    for (const [id, m] of userMeta) if (m.cls) await ranks.updateOne({ _id: id }, { $set: { cls: m.cls, grp: m.grp } });
+  })().catch(e => console.error('startup ranks', e.message));
   if (webpush) {
     pushSvc = await createPushService({ push: db.collection('push'), studies, config: db.collection('config'), webpush });
     setInterval(() => pushSvc.tick().catch(e => console.error('push tick', e.message)), 20000);
