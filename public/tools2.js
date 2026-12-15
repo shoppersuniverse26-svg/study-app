@@ -1276,10 +1276,10 @@ function rfOpen(k){rfWeek=k;rfMood=0;renderReflect();var p=pb('pgReflect');if(p)
 PAGE_R.pgReflect=function(){rfMood=0;rfWeek=needsReflect()||weekStart();var e=D.reflect[rfWeek];rfMood=e?e.mood||0:0;renderReflect()};
 
 // ---------- সবার র‍্যাংক ----------
-var RK={tab:'week',data:null,err:'',menu:null,busy:false};
+var RK={tab:'week',data:null,err:'',menu:null,busy:false,scope:'all'};
 async function loadRank(tab){
   if(tab)RK.tab=tab;
-  try{RK.data=await api('/api/rank?tab='+RK.tab);RK.err='';if(RK.tab==='week')RK.menu=RK.data.me}catch(e){RK.err=e.message||'লোড করা যায়নি'}
+  try{RK.data=await api('/api/rank?tab='+RK.tab+(RK.scope==='cls'?'&scope=cls':''));RK.err='';if(RK.tab==='week')RK.menu=RK.data.me}catch(e){RK.err=e.message||'লোড করা যায়নি'}
   if($('pgRank')&&$('pgRank').classList.contains('on'))renderRank();
   renderMore();
 }
@@ -1297,7 +1297,8 @@ function renderRank(){
   var b=pb('pgRank'),d=RK.data;
   if(!d){b.innerHTML='<div class="card"><div class="mute">'+(RK.err?eu(RK.err):'লোড হচ্ছে...')+'</div>'+(RK.err?'<button class="plain" style="margin-top:8px" onclick="loadRank()">আবার চেষ্টা করুন</button>':'')+'</div>';return}
   var me=d.me,h='',mx=Math.max(1,d.top.length?d.top[0].v:1);
-  h+='<div class="card rkme">'+(me.rank?'<div class="mute">সব ব্যবহারকারীর মধ্যে তোমার অবস্থান</div><div class="rkn">#'+bn(me.rank)+'<small> / '+bn(d.total)+' জন ব্যবহারকারী</small></div><div class="mute">'+(d.total>1?'সেরা '+bn(Math.max(1,Math.ceil(me.rank/d.total*100)))+'%-এর মধ্যে, ':'')+rkVal(me.v)+'</div>':'<div class="mute">এই তালিকায় এখনো তোমার কোনো হিসাব নেই। পড়া শুরু করলেই র‍্যাংক চলে আসবে।</div>')+'</div>';
+  h+='<div class="card rkme">'+(me.rank?'<div class="mute">'+(d.scope==='cls'?'তোমার শ্রেণির মধ্যে তোমার অবস্থান':'সব ব্যবহারকারীর মধ্যে তোমার অবস্থান')+'</div><div class="rkn">#'+bn(me.rank)+'<small> / '+bn(d.total)+' জন ব্যবহারকারী</small></div><div class="mute">'+(d.total>1?'সেরা '+bn(Math.max(1,Math.ceil(me.rank/d.total*100)))+'%-এর মধ্যে, ':'')+rkVal(me.v)+'</div>':'<div class="mute">এই তালিকায় এখনো তোমার কোনো হিসাব নেই। পড়া শুরু করলেই র‍্যাংক চলে আসবে।</div>')+'</div>';
+  if(d.cls)h+='<div class="seg3" style="grid-template-columns:repeat(2,1fr)"><button class="'+(RK.scope!=='cls'?'on':'')+'" onclick="rkScope(\'all\')">সবার মধ্যে</button><button class="'+(RK.scope==='cls'?'on':'')+'" onclick="rkScope(\'cls\')">আমার শ্রেণি</button></div>';
   h+='<div class="seg3" style="grid-template-columns:repeat(4,1fr)"><button class="'+(RK.tab==='week'?'on':'')+'" onclick="rkTab(\'week\')">৭ দিন</button><button class="'+(RK.tab==='month'?'on':'')+'" onclick="rkTab(\'month\')">৩০ দিন</button><button class="'+(RK.tab==='streak'?'on':'')+'" onclick="rkTab(\'streak\')">স্ট্রিক</button><button class="'+(RK.tab==='today'?'on':'')+'" onclick="rkTab(\'today\')">আজ</button></div>';
   h+='<div class="card"><div class="lb">'+(d.top.length?d.top.map(function(r){return rkRow(r,mx)}).join(''):'<div class="mute">এখনো কেউ এই তালিকায় নেই।</div>')+
    (d.near.length?'<div class="rkdots">⋯</div>'+d.near.map(function(r){return rkRow(r,mx)}).join(''):'')+'</div></div>';
