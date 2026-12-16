@@ -22,7 +22,7 @@ if (!MONGODB_URI) {
 const client = new MongoClient(MONGODB_URI);
 const ADMINS = admin.adminEmails(process.env.ADMIN_EMAIL);
 const disabledIds = new Set();
-let users, studies, shares, friends, ranks, rooms, feedback, pushSvc = null;
+let users, studies, shares, friends, ranks, rooms, feedback, media, pushSvc = null;
 const todayOf = () => localParts(new Date(), 'Asia/Dhaka').date;
 // সহজ রেট-লিমিট: ইউজার প্রতি মিনিটে কয়েকবার
 const hits = new Map();
@@ -488,7 +488,7 @@ app.delete('/api/admin/user/:id', auth, adminOnly, wrap(async (req, res) => {
   if (id === req.uid || admin.isAdminUser(u, ADMINS)) return res.status(400).json({ error: 'অ্যাডমিনকে মোছা যায় না' });
   await Promise.all([
     users.deleteOne({ _id: id }), studies.deleteOne({ _id: id }), ranks.deleteOne({ _id: id }), shares.deleteOne({ _id: id }),
-    friends.deleteMany({ users: id }), feedback.deleteMany({ uid: id }), rooms.updateMany({ members: id }, { $pull: { members: id } }),
+    friends.deleteMany({ users: id }), feedback.deleteMany({ uid: id }), media.deleteMany({ uid: id }), rooms.updateMany({ members: id }, { $pull: { members: id } }),
     pushSvc ? db_push().deleteOne({ _id: id }) : Promise.resolve()
   ]);
   await rooms.deleteMany({ members: { $size: 0 } });
@@ -510,6 +510,53 @@ function db_push() { return _pushCol; }
 
 app.use(express.static(path.join(__dirname, 'public')));
 
+
+
+// ---------- নোটের ছবি ও ভয়েস ----------
+const MEDIA_MIME = {
+  photo: ['image/jpeg', 'image/png', 'image/webp'],
+  voice: ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-m4a', 'audio/aac']
+};
+const MEDIA_MAX = { photo: 700 * 1024, voice: 1300 * 1024 };
+const MEDIA_COUNT_MAX = 80, MEDIA_BYTES_MAX = 30 * 1024 * 1024;
+function photoOk(b) {
+  if (b.length < 12) return false;
+  if (b[0] === 0xff && b[1] === 0xd8) return true;                                   // JPEG
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return true; // PNG
+  return b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP'; // WebP
+}
+app.post('/api/media', auth, wrap(async (req, res) => {
+  if (limited('md:' + req.uid, 20)) return res.status(429).json({ error: 'একটু পরে আবার চেষ্টা করুন' });
+  const b = req.body || {};
+  const kind = b.kind === 'voice' ? 'voice' : b.kind === 'photo' ? 'photo' : '';
+  const mime = String(b.mime || '').split(';')[0].trim().toLowerCase();
+  if (!kind || !MEDIA_MIME[kind].includes(mime)) return res.status(400).json({ error: 'এই ধরনের ফাইল রাখা যায় না' });
+  const b64 = String(b.data || '');
+  if (!/^[A-Za-z0-9+/=]+$/.test(b64) || b64.length < 16) return res.status(400).json({ error: 'ফাইল ঠিক নেই' });
+  const buf = Buffer.from(b64, 'base64');
+  if (buf.length > MEDIA_MAX[kind]) return res.status(413).json({ error: 'ফাইল বেশি বড়' });
+  if (kind === 'photo' && !photoOk(buf)) return res.status(400).json({ error: 'ছবিটি ঠিক নেই' });
+  const mine = await media.find({ uid: req.uid }, { projection: { size: 1 } }).toArray();
+  if (mine.length >= MEDIA_COUNT_MAX || mine.reduce((a, m) => a + (m.size || 0), 0) + buf.length > MEDIA_BYTES_MAX)
+    return res.status(413).json({ error: 'ছবি ও ভয়েসের জায়গা ভরে গেছে, পুরোনো কিছু মুছে ফেলুন' });
+  const id = crypto.randomBytes(10).toString('hex');
+  await media.insertOne({ _id: id, uid: req.uid, kind, mime, size: buf.length, dur: Math.max(0, Math.min(600, Math.round(+b.dur || 0))), b64, at: Date.now() });
+  res.json({ ok: true, id });
+}));
+app.get('/api/media/:id', auth, wrap(async (req, res) => {
+  const m = await media.findOne({ _id: String(req.params.id), uid: req.uid });
+  if (!m) return res.status(404).json({ error: 'পাওয়া যায়নি' });
+  res.set({ 'Content-Type': m.mime, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline' });
+  res.send(Buffer.from(m.b64, 'base64'));
+}));
+app.delete('/api/media/:id', auth, wrap(async (req, res) => {
+  await media.deleteOne({ _id: String(req.params.id), uid: req.uid });
+  res.json({ ok: true });
+}));
+app.get('/api/media-usage', auth, wrap(async (req, res) => {
+  const mine = await media.find({ uid: req.uid }, { projection: { size: 1 } }).toArray();
+  res.json({ count: mine.length, bytes: mine.reduce((a, m) => a + (m.size || 0), 0), maxCount: MEDIA_COUNT_MAX, maxBytes: MEDIA_BYTES_MAX });
+}));
 
 // ---------- মতামত বা ফিডব্যাক ----------
 const FB_TYPES = ['idea', 'problem', 'praise', 'other'];
@@ -556,6 +603,7 @@ client.connect().then(async () => {
   ranks = db.collection('ranks');
   rooms = db.collection('rooms');
   feedback = db.collection('feedback');
+  media = db.collection('media');
   _pushCol = db.collection('push');
   (await users.find({ disabled: true }, { projection: { _id: 1 } }).toArray()).forEach(d => disabledIds.add(d._id));
   if (!ADMINS.length) console.warn('ADMIN_EMAIL সেট করা নেই, তাই অ্যাডমিন বক্স বন্ধ থাকবে');
