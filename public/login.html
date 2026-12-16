@@ -93,6 +93,7 @@ h1{margin:6px 0 2px;text-align:center;font-size:26px;font-weight:700;letter-spac
 .or{display:flex;align-items:center;gap:12px;margin:18px 6px 14px;color:var(--mute);font-size:15px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(70,130,255,0),rgba(70,130,255,.7))}
 .or::after{transform:scaleX(-1)}
+.pol{margin-top:6px;font-size:13px}.pol a{color:#a9cdff;text-decoration:underline;text-underline-offset:3px}
 .alt{text-align:center;font-size:15px;color:#dbe6ff;margin-top:14px}
 .alt button{color:var(--cy);background:none;border:0;font:inherit;font-weight:700;cursor:pointer;padding:6px 4px}
 .alt button:hover{text-decoration:underline}
@@ -140,6 +141,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     </form>
     <div class="or" style="--i:3" data-t="or">অথবা</div>
     <div class="alt" style="--i:4"><span data-t="noAcc">অ্যাকাউন্ট নেই?</span> <button type="button" onclick="show('reg')" data-t="register">নতুন অ্যাকাউন্ট খুলুন</button></div>
+    <div class="alt pol" style="--i:5"><a href="privacy.html" target="_blank" rel="noopener" data-t="privacy">গোপনীয়তা নীতি</a></div>
   </section></div>
 
   <!-- নতুন অ্যাকাউন্ট -->
@@ -166,16 +168,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
         <button class="go reg-b" id="goR" style="--i:7" type="submit"><span class="sp"></span><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6"/><path d="M3 20c0-3.6 3.1-6 7-6M18 8v6M15 11h6"/></svg><span class="lbl" data-t="registerBtn">অ্যাকাউন্ট খুলুন</span></button>
       </form>
       <div class="alt" style="--i:8"><span data-t="haveAcc">আগেই অ্যাকাউন্ট আছে?</span> <button type="button" onclick="show('login')" data-t="login">লগইন</button></div>
+      <div class="alt pol" style="--i:9"><a href="privacy.html" target="_blank" rel="noopener" data-t="privacy">গোপনীয়তা নীতি</a></div>
     </div>
   </section></div>
 </main>
 
 <script>
 function $(i){return document.getElementById(i)}
-var T={bn:{welcome:'ফিরে আসায় স্বাগতম!',loginSub:'পড়াশোনার যাত্রা চালিয়ে যেতে লগইন করুন',login:'লগইন',or:'অথবা',noAcc:'অ্যাকাউন্ট নেই?',register:'নতুন অ্যাকাউন্ট খুলুন',create:'অ্যাকাউন্ট খুলুন',createSub:'সফলতার পথে আপনার যাত্রা শুরু করুন',registerBtn:'অ্যাকাউন্ট খুলুন',haveAcc:'আগেই অ্যাকাউন্ট আছে?',tag1:'স্মার্ট পড়ো,',tag2:'আরও অর্জন করো',mini:'স্মার্ট পড়ো, আরও অর্জন করো',class:'শ্রেণি',group:'বিভাগ',c1:'৬ষ্ঠ–৮ম',c2:'নবম–দশম (এসএসসি)',c3:'একাদশ–দ্বাদশ (এইচএসসি)',c4:'ভর্তি প্রস্তুতি',c5:'বিশ্ববিদ্যালয়',c6:'অন্যান্য',g1:'বিজ্ঞান',g2:'মানবিক',g3:'ব্যবসায় শিক্ষা',g4:'অন্যান্য',
+var T={bn:{privacy:'গোপনীয়তা নীতি',welcome:'ফিরে আসায় স্বাগতম!',loginSub:'পড়াশোনার যাত্রা চালিয়ে যেতে লগইন করুন',login:'লগইন',or:'অথবা',noAcc:'অ্যাকাউন্ট নেই?',register:'নতুন অ্যাকাউন্ট খুলুন',create:'অ্যাকাউন্ট খুলুন',createSub:'সফলতার পথে আপনার যাত্রা শুরু করুন',registerBtn:'অ্যাকাউন্ট খুলুন',haveAcc:'আগেই অ্যাকাউন্ট আছে?',tag1:'স্মার্ট পড়ো,',tag2:'আরও অর্জন করো',mini:'স্মার্ট পড়ো, আরও অর্জন করো',class:'শ্রেণি',group:'বিভাগ',c1:'৬ষ্ঠ–৮ম',c2:'নবম–দশম (এসএসসি)',c3:'একাদশ–দ্বাদশ (এইচএসসি)',c4:'ভর্তি প্রস্তুতি',c5:'বিশ্ববিদ্যালয়',c6:'অন্যান্য',g1:'বিজ্ঞান',g2:'মানবিক',g3:'ব্যবসায় শিক্ষা',g4:'অন্যান্য',
   p:{email:'ইমেইল',password:'পাসওয়ার্ড',fullname:'পুরো নাম',pw6:'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)',confirm:'পাসওয়ার্ড আবার লিখুন'},
   e:{need:'ইমেইল ও পাসওয়ার্ড দিন',name:'আপনার নাম লিখুন',mail:'সঠিক ইমেইল দিন',short:'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে',mism:'দুই পাসওয়ার্ড মিলছে না',net:'সার্ভারে সংযোগ হয়নি। একটু পরে আবার চেষ্টা করুন',oops:'কিছু একটা ভুল হয়েছে',weak:'দুর্বল',mid:'মোটামুটি',strong:'শক্তিশালী',match:'পাসওয়ার্ড মিলেছে'}},
- en:{welcome:'Welcome back!',loginSub:'Log in to continue your journey',login:'Login',or:'or',noAcc:"Don't have an account?",register:'Register',create:'Create Account',createSub:'Start your journey towards success',registerBtn:'Register',haveAcc:'Already have an account?',tag1:'Study Smart,',tag2:'Achieve More',mini:'Study Smart, Achieve More',class:'Class',group:'Group',c1:'Class 6–8',c2:'Class 9–10 (SSC)',c3:'Class 11–12 (HSC)',c4:'Admission prep',c5:'University',c6:'Other',g1:'Science',g2:'Humanities',g3:'Business Studies',g4:'Other',
+ en:{privacy:'Privacy policy',welcome:'Welcome back!',loginSub:'Log in to continue your journey',login:'Login',or:'or',noAcc:"Don't have an account?",register:'Register',create:'Create Account',createSub:'Start your journey towards success',registerBtn:'Register',haveAcc:'Already have an account?',tag1:'Study Smart,',tag2:'Achieve More',mini:'Study Smart, Achieve More',class:'Class',group:'Group',c1:'Class 6–8',c2:'Class 9–10 (SSC)',c3:'Class 11–12 (HSC)',c4:'Admission prep',c5:'University',c6:'Other',g1:'Science',g2:'Humanities',g3:'Business Studies',g4:'Other',
   p:{email:'Email',password:'Password',fullname:'Full Name',pw6:'Password (at least 6 characters)',confirm:'Confirm Password'},
   e:{need:'Enter email and password',name:'Enter your name',mail:'Enter a valid email',short:'Password must be at least 6 characters',mism:'Passwords do not match',net:'Could not reach the server. Try again shortly',oops:'Something went wrong',weak:'Weak',mid:'Okay',strong:'Strong',match:'Passwords match'}}};
 var lang='bn';try{lang=localStorage.getItem('st-login-lang')||'bn'}catch(e){}

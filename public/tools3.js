@@ -232,8 +232,8 @@ function confetti() {
     '@keyframes cdIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
     '.card{transition:box-shadow .25s,border-color .25s}@media(hover:hover){.card:hover{box-shadow:0 8px 26px rgba(29,95,224,.16);border-color:var(--cy)}.mi:hover{transform:translateY(-2px);border-color:var(--cy);box-shadow:0 8px 22px rgba(29,95,224,.16)}}' +
     '.mi{transition:transform .2s,box-shadow .25s,border-color .25s}' +
-    'button:not(.plain):not(.outline):not(.ib):not(.sg):not(.mi):not(.rmbtn){position:relative;overflow:hidden;transition:transform .15s,box-shadow .25s,filter .2s}' +
-    '@media(hover:hover){button:not(.plain):not(.outline):not(.ib):not(.sg):not(.mi):not(.rmbtn):not(nav button):hover{filter:brightness(1.08);box-shadow:0 6px 18px rgba(29,95,224,.35)}}' +
+    'button:not(.plain):not(.outline):not(.ib):not(.sg):not(.mi):not(.rmbtn):not(.hFab):not(.attX):not(.attImg):not(.hLink):not(.hCp):not(.fbStar){position:relative;overflow:hidden;transition:transform .15s,box-shadow .25s,filter .2s}' +
+    '@media(hover:hover){button:not(.plain):not(.outline):not(.ib):not(.sg):not(.mi):not(.rmbtn):not(.hFab):not(.attX):not(.attImg):not(.hLink):not(.hCp):not(.fbStar):not(nav button):hover{filter:brightness(1.08);box-shadow:0 6px 18px rgba(29,95,224,.35)}}' +
     'button:active{transform:scale(.97)}' +
     /* হোম বৃত্ত ও শিখা */
     '#goalCard .goal svg circle:nth-of-type(2){filter:drop-shadow(0 0 6px rgba(34,184,240,.65))}' +
